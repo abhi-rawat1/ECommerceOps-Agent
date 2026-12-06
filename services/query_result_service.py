@@ -25,17 +25,17 @@ def determine_presentation(rows: list[dict[str, Any]], question: str) -> Present
     llm = ChatOpenAI(model=settings.model_name, api_key=settings.openai_api_key, timeout=settings.llm_timeout_seconds, max_retries=1)
     prompt = ChatPromptTemplate.from_messages([
         ("system", """
-You decide how to display customer-support query results.
-Use table for detailed records or 2 or more columns of unordered records.
-Use line_chart for time-series/trend data.
-Use bar_chart for category counts or comparisons.
-Use metric for exactly one numeric aggregate with no category/time dimension.
-Use text when data is not suitable for table or chart.
-Use summary for narrative answers, recommendations, status explanations, or results that should be communicated as a paragraph with bullet highlights.
-For summary format, populate summary_text with a concise paragraph and bullets with 2-5 key facts.
-Set x_field and y_field to actual keys present in the sample rows.
-Return only structured output.
-"""),
+            You decide how to display customer-support query results.
+            Use table for detailed records or 2 or more columns of unordered records.
+            Use line_chart for time-series/trend data.
+            Use bar_chart for category counts or comparisons.
+            Use metric for exactly one numeric aggregate with no category/time dimension.
+            Use text when data is not suitable for table or chart.
+            Use summary for narrative answers, recommendations, status explanations, or results that should be communicated as a paragraph with bullet highlights.
+            For summary format, populate summary_text with a concise paragraph and bullets with 2-5 key facts.
+            Set x_field and y_field to actual keys present in the sample rows.
+            Return only structured output.
+            """),
         ("human", "Question: {question}\nRow count: {row_count}\nColumns: {columns}\nSample rows: {sample}"),
     ])
     structured = llm.with_structured_output(PresentationDecision, method="function_calling", strict=False)
@@ -60,16 +60,16 @@ def generate_and_execute_query(
 
     prompt = ChatPromptTemplate.from_messages([
         ("system", """
-You are a PostgreSQL SQL generation expert for ECommerceOps-Agent.
-Generate exactly one read-only PostgreSQL SELECT statement.
-Use only allowed tables and the supplied schema.
-Never use INSERT, UPDATE, DELETE, DROP, ALTER, CREATE, MERGE, COPY, or mutations.
-Use table aliases and valid PostgreSQL syntax.
-If a semantic metric definition is supplied, generate SQL based on that definition rather than inventing a metric.
-Conversation context is background for resolving references in the current question, such as "that order" or "the same customer".
-Write SQL for the current question only.
-Return only the SQL statement, without markdown or prose.
-"""),
+            You are a PostgreSQL SQL generation expert for ECommerceOps-Agent.
+            Generate exactly one read-only PostgreSQL SELECT statement.
+            Use only allowed tables and the supplied schema.
+            Never use INSERT, UPDATE, DELETE, DROP, ALTER, CREATE, MERGE, COPY, or mutations.
+            Use table aliases and valid PostgreSQL syntax.
+            If a semantic metric definition is supplied, generate SQL based on that definition rather than inventing a metric.
+            Conversation context is background for resolving references in the current question, such as "that order" or "the same customer".
+            Write SQL for the current question only.
+            Return only the SQL statement, without markdown or prose.
+            """),
         ("human", "Question: {question}\nSchema: {schema}\nSemantic metric definition: {metric_context}\nConversation context: {conversation_context}"),
     ])
 

@@ -13,6 +13,7 @@ from services.approval_service import (
 from services.auth_service import authenticate_support_agent, create_support_user, list_support_users
 from services.jwt_service import decode_access_token
 from services.metrics_service import execute_semantic_metric
+from services.dynamic_metric_compiler import generate_semantic_metric_output
 from services.memory_store import (
     delete_memory,
     list_memories,
@@ -203,7 +204,7 @@ def get_support_conversation(current_user=Depends(require_role({"support_agent",
 @app.get("/metrics/{metric_name}")
 def get_metric(metric_name: str, current_user=Depends(require_role({"support_agent", "operations_manager", "finance_analyst"}))):
     try:
-        return execute_semantic_metric(metric_name)
+        return generate_semantic_metric_output(metric_name)
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 

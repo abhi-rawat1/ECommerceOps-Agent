@@ -129,6 +129,19 @@ def get_semantic_metric(metric_name: str) -> dict[str, Any]:
         raise ValueError(f"Unsupported semantic metric: {metric_name}")
     return {"metric_name": metric_name, "definition": definition}
 
+def execute_semantic_metric(metric_name: str) -> dict[str, Any]:
+    definition = get_semantic_metric(metric_name)["definition"]
+    canonical_name = str(definition["name"])
+    sql = metric_sql(canonical_name)
+    summary_rows = _run_metric_sql(sql["summary"])
+    series_rows = _run_metric_sql(sql["series"])
+    summary_value = summary_rows[0].get("value") if summary_rows else None
+    return {
+        "metric_name": canonical_name,
+        "definition": definition,
+        "summary_value": summary_value,
+        "rows": series_rows,
+    }
 
 def metric_lookup(metric_name: str) -> dict[str, Any]:
     return get_semantic_metric(metric_name)
@@ -144,14 +157,6 @@ def metric_sql(metric_name: str) -> dict[str, str]:
     return sql
 
 
-def _json_ready(value: Any) -> Any:
-    if isinstance(value, Decimal):
-        return float(value)
-    if isinstance(value, (datetime, date)):
-        return value.isoformat()
-    return value
-
-
 def _run_metric_sql(sql: str) -> list[dict[str, Any]]:
     guard = validate_sql_query(sql)
     if not guard.allowed or not guard.sanitized_sql:
@@ -161,17 +166,10 @@ def _run_metric_sql(sql: str) -> list[dict[str, Any]]:
         return []
     return [{key: _json_ready(item) for key, item in row.items()} for row in rows]
 
+def _json_ready(value: Any) -> Any:
+    if isinstance(value, Decimal):
+        return float(value)
+    if isinstance(value, (datetime, date)):
+        return value.isoformat()
+    return value
 
-def execute_semantic_metric(metric_name: str) -> dict[str, Any]:
-    definition = get_semantic_metric(metric_name)["definition"]
-    canonical_name = str(definition["name"])
-    sql = metric_sql(canonical_name)
-    summary_rows = _run_metric_sql(sql["summary"])
-    series_rows = _run_metric_sql(sql["series"])
-    summary_value = summary_rows[0].get("value") if summary_rows else None
-    return {
-        "metric_name": canonical_name,
-        "definition": definition,
-        "summary_value": summary_value,
-        "rows": series_rows,
-    }

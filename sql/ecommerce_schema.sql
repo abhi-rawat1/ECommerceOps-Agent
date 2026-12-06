@@ -85,6 +85,16 @@ CREATE TABLE IF NOT EXISTS ecommerce.shipments (
     status VARCHAR(50)
 );
 
+CREATE TABLE IF NOT EXISTS ecommerce.dim_date (
+    date_day DATE PRIMARY KEY,
+    week_start_date DATE NOT NULL,
+    month_start_date DATE NOT NULL,
+    quarter_start_date DATE NOT NULL,
+    year_num INTEGER NOT NULL,
+    day_of_week INTEGER NOT NULL,
+    is_weekend BOOLEAN NOT NULL
+);
+
 INSERT INTO ecommerce.customers (customer_id, first_name, last_name, email, signup_date, region, customer_tier)
 VALUES
 (1, 'Ava', 'Patel', 'ava.patel@example.com', '2024-01-10', 'North', 'Gold'),
@@ -145,3 +155,24 @@ VALUES
 (5002, 10022, 'UPS', 'UPS654321', '2026-11-03 11:00:00', '2026-11-05 09:30:00', 'delivered'),
 (5003, 10025, 'DHL', 'DHL987654', '2026-11-11 08:10:00', NULL, 'in_transit')
 ON CONFLICT DO NOTHING;
+
+
+INSERT INTO ecommerce.dim_date (
+    date_day,
+    week_start_date,
+    month_start_date,
+    quarter_start_date,
+    year_num,
+    day_of_week,
+    is_weekend
+)
+SELECT
+    d::DATE AS date_day,
+    DATE_TRUNC('week', d)::DATE AS week_start_date,
+    DATE_TRUNC('month', d)::DATE AS month_start_date,
+    DATE_TRUNC('quarter', d)::DATE AS quarter_start_date,
+    EXTRACT(YEAR FROM d)::INTEGER AS year_num,
+    EXTRACT(ISODOW FROM d)::INTEGER AS day_of_week,
+    EXTRACT(ISODOW FROM d) IN (6, 7) AS is_weekend
+FROM GENERATE_SERIES('2024-01-01'::DATE, '2028-12-31'::DATE, '1 day'::INTERVAL) AS d
+ON CONFLICT (date_day) DO NOTHING;

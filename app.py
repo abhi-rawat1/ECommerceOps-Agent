@@ -304,10 +304,11 @@ query_examples = [
 
 metrics = [
     "total_revenue",
-    "orders_count",
-    "return_rate",
-    "avg_order_value",
+    "order_cancellation_rate",
+    "payment_failure_rate",
+    "return_approval_turnaround_hours",
     "refund_resolution_time_days",
+    "net_revenue_after_refunds",
 ]
 
 with st.container():
@@ -436,21 +437,24 @@ with tabs[2]:
 
     metric = st.session_state.semantic_metric_results.get(metric_name)
     if metric:
-        definition = metric.get("definition") or {}
-        title = definition.get("label") or metric_name.replace("_", " ").title()
-        summary_value = metric.get("summary_value")
-        if summary_value is not None:
-            st.metric(title, summary_value)
+        metric_name = metric.get("metric_name") or ""
+        title = metric_name.replace("_", " ").title()
+        sql = metric.get("sql")
+        
+        if sql is not None:
+            with st.expander(f"Generated SQL for {title}"):
+                st.code(sql, language="sql")
+            #st.metric(title, sql)
 
         rows = metric.get("rows") or []
         if rows:
             metric_df = pd.DataFrame(rows)
-            if {"period", "value"}.issubset(metric_df.columns):
+            if {"metric_date", "value"}.issubset(metric_df.columns):
                 metric_df["value"] = pd.to_numeric(metric_df["value"], errors="coerce")
                 metric_df = metric_df.dropna(subset=["value"])
                 if not metric_df.empty:
                     st.bar_chart(
-                        metric_df.set_index("period")["value"],
+                        metric_df.set_index("metric_date")["value"],
                         y_label=title,
                         alt=f"{title} over time",
                     )

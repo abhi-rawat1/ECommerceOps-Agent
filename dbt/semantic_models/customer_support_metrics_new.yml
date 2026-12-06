@@ -1,0 +1,288 @@
+version: 2
+
+sources:
+  - name: ecommerce
+    schema: ecommerce
+    tables:
+      - name: dim_date
+        meta: { entity_type: time_dimension }
+        columns:
+          - { name: date_day, data_type: date, primary_key: true, description: "Calendar date spine key" }
+          - { name: week_start_date, data_type: date }
+          - { name: month_start_date, data_type: date }
+          - { name: quarter_start_date, data_type: date }
+          - { name: year_num, data_type: integer }
+          - { name: is_weekend, data_type: boolean }
+
+      - name: customers
+        meta: { entity_type: dimension, time_filter_required: false }
+        columns:
+          - { name: customer_id, data_type: integer, primary_key: true, tests: [unique, not_null] }
+          - { name: first_name, data_type: varchar }
+          - { name: last_name, data_type: varchar }
+          - { name: email, data_type: varchar }
+          - { name: signup_date, data_type: timestamp }
+          - { name: region, data_type: varchar, is_dimension: true }
+          - { name: customer_tier, data_type: varchar, is_dimension: true }
+
+      - name: products
+        meta: { entity_type: dimension, time_filter_required: false }
+        columns:
+          - { name: product_id, data_type: integer, primary_key: true, tests: [unique, not_null] }
+          - { name: sku, data_type: varchar, is_dimension: true }
+          - { name: product_name, data_type: varchar }
+          - { name: category, data_type: varchar, is_dimension: true }
+          - { name: price, data_type: numeric }
+
+      - name: orders
+        meta: { entity_type: fact, time_filter_required: true, time_column: order_date }
+        columns:
+          - { name: order_id, data_type: integer, primary_key: true, tests: [unique, not_null] }
+          - { name: customer_id, data_type: integer, foreign_key: "customers.customer_id" }
+          - { name: order_date, data_type: timestamp }
+          - { name: total_amount, data_type: numeric }
+          - { name: status, data_type: varchar, is_dimension: true }
+          - { name: payment_status, data_type: varchar, is_dimension: true }
+          - { name: shipping_status, data_type: varchar, is_dimension: true }
+          - { name: region, data_type: varchar, is_dimension: true }
+          - { name: created_at, data_type: timestamp }
+
+      - name: order_items
+        meta: { entity_type: fact, time_filter_required: false, parent_time_join: "orders.order_date" }
+        columns:
+          - { name: order_item_id, data_type: integer, primary_key: true, tests: [unique, not_null] }
+          - { name: order_id, data_type: integer, foreign_key: "orders.order_id" }
+          - { name: product_id, data_type: integer, foreign_key: "products.product_id" }
+          - { name: sku, data_type: varchar }
+          - { name: quantity, data_type: integer }
+          - { name: unit_price, data_type: numeric }
+
+      - name: inventory
+        meta: { entity_type: snapshot_fact, time_filter_required: true, time_column: updated_at }
+        columns:
+          - { name: inventory_id, data_type: integer, primary_key: true, tests: [unique, not_null] }
+          - { name: product_id, data_type: integer, foreign_key: "products.product_id" }
+          - { name: sku, data_type: varchar }
+          - { name: stock_qty, data_type: integer }
+          - { name: reorder_level, data_type: integer }
+          - { name: warehouse, data_type: varchar, is_dimension: true }
+          - { name: updated_at, data_type: timestamp }
+
+      - name: returns
+        meta: { entity_type: fact, time_filter_required: true, time_column: created_at }
+        columns:
+          - { name: return_id, data_type: integer, primary_key: true, tests: [unique, not_null] }
+          - { name: order_id, data_type: integer, foreign_key: "orders.order_id" }
+          - { name: customer_id, data_type: integer, foreign_key: "customers.customer_id" }
+          - { name: return_reason, data_type: varchar, is_dimension: true }
+          - { name: status, data_type: varchar, is_dimension: true }
+          - { name: created_at, data_type: timestamp }
+          - { name: approved_at, data_type: timestamp }
+          - { name: resolved_at, data_type: timestamp }
+
+      - name: refunds
+        meta: { entity_type: fact, time_filter_required: true, time_column: created_at }
+        columns:
+          - { name: refund_id, data_type: integer, primary_key: true, tests: [unique, not_null] }
+          - { name: order_id, data_type: integer, foreign_key: "orders.order_id" }
+          - { name: customer_id, data_type: integer, foreign_key: "customers.customer_id" }
+          - { name: refund_amount, data_type: numeric }
+          - { name: status, data_type: varchar, is_dimension: true }
+          - { name: reason, data_type: varchar, is_dimension: true }
+          - { name: created_at, data_type: timestamp }
+          - { name: resolved_at, data_type: timestamp }
+
+      - name: shipments
+        meta: { entity_type: fact, time_filter_required: true, time_column: shipped_at }
+        columns:
+          - { name: shipment_id, data_type: integer, primary_key: true, tests: [unique, not_null] }
+          - { name: order_id, data_type: integer, foreign_key: "orders.order_id" }
+          - { name: carrier, data_type: varchar, is_dimension: true }
+          - { name: tracking_number, data_type: varchar }
+          - { name: shipped_at, data_type: timestamp }
+          - { name: delivered_at, data_type: timestamp }
+          - { name: status, data_type: varchar, is_dimension: true }
+
+models:
+  - name: ecommerce_support_metrics
+    description: Operational support and fulfillment KPI mart for CustomerSupportAssist.
+    config:
+      materialized: incremental
+      unique_key: metric_id
+      incremental_strategy: merge
+    columns:
+      - { name: metric_id, data_type: varchar }
+      - { name: metric_date, data_type: date }
+      - { name: dimension_name, data_type: varchar }
+      - { name: dimension_value, data_type: varchar }
+      - { name: metric_name, data_type: varchar }
+      - { name: value, data_type: numeric }
+
+    derived_facts:
+      - name: total_revenue
+        source_table: orders
+        time_filter_applied: true
+        time_column: order_date
+        type: sum
+        sql: "SUM(total_amount)::NUMERIC"
+
+      - name: order_cancellation_rate
+        source_table: orders
+        time_filter_applied: true
+        time_column: order_date
+        type: ratio
+        sql: "COUNT(CASE WHEN status = 'cancelled' THEN 1 END)::NUMERIC / NULLIF(COUNT(order_id), 0) * 100"
+
+      - name: payment_failure_rate
+        source_table: orders
+        time_filter_applied: true
+        time_column: order_date
+        type: ratio
+        sql: "COUNT(CASE WHEN payment_status = 'failed' THEN 1 END)::NUMERIC / NULLIF(COUNT(order_id), 0) * 100"
+
+      - name: avg_basket_size_units
+        source_table: order_items
+        time_filter_applied: false
+        type: average
+        sql: "SUM(quantity)::NUMERIC / NULLIF(COUNT(DISTINCT order_id), 0)"
+
+      - name: low_stock_sku_count
+        source_table: inventory
+        time_filter_applied: true
+        time_column: updated_at
+        type: count
+        sql: "COUNT(DISTINCT CASE WHEN stock_qty <= reorder_level THEN sku END)"
+
+      - name: active_catalog_avg_price
+        source_table: products
+        time_filter_applied: false
+        type: average
+        sql: "AVG(price)::NUMERIC"
+
+      - name: vip_customer_share_pct
+        source_table: customers
+        time_filter_applied: false
+        type: ratio
+        sql: "COUNT(CASE WHEN customer_tier = 'VIP' THEN 1 END)::NUMERIC / NULLIF(COUNT(customer_id), 0) * 100"
+
+      - name: return_approval_turnaround_hours
+        source_table: returns
+        time_filter_applied: true
+        time_column: created_at
+        type: average
+        sql: "AVG(EXTRACT(EPOCH FROM (approved_at - created_at)) / 3600.0)"
+
+      - name: refund_resolution_time_days
+        source_table: refunds
+        time_filter_applied: true
+        time_column: created_at
+        type: average
+        sql: "AVG(EXTRACT(EPOCH FROM (resolved_at - created_at)) / 86400.0)"
+
+      - name: avg_transit_time_days
+        source_table: shipments
+        time_filter_applied: true
+        time_column: shipped_at
+        type: average
+        sql: "AVG(EXTRACT(EPOCH FROM (delivered_at - shipped_at)) / 86400.0)"
+
+    cross_table_metrics:
+      - name: net_revenue_after_refunds
+        description: "Gross completed order revenue minus completed refunds per day"
+        tables_involved: [orders, refunds, dim_date]
+        logic_pattern: multi_cte_incremental
+        sql_expression: |
+          WITH daily_orders AS (
+            SELECT
+              DATE_TRUNC('day', order_date)::DATE AS metric_date,
+              SUM(total_amount) AS gross_revenue
+            FROM {{ source('ecommerce', 'orders') }}
+            WHERE status NOT IN ('cancelled', 'failed')
+            {% if is_incremental() %}
+              AND order_date >= (SELECT MAX(metric_date) - INTERVAL '3 days' FROM {{ this }})
+            {% endif %}
+            GROUP BY 1
+          ),
+          daily_refunds AS (
+            SELECT
+              DATE_TRUNC('day', resolved_at)::DATE AS metric_date,
+              SUM(refund_amount) AS total_refunded
+            FROM {{ source('ecommerce', 'refunds') }}
+            WHERE status = 'completed'
+              AND resolved_at IS NOT NULL
+            GROUP BY 1
+          )
+          SELECT
+            d.date_day AS metric_date,
+            COALESCE(o.gross_revenue, 0) - COALESCE(r.total_refunded, 0) AS value 
+            FROM {{ source('ecommerce', 'dim_date') }} d 
+            LEFT JOIN daily_orders o ON d.date_day = o.metric_date
+            LEFT JOIN daily_refunds r ON d.date_day = r.metric_date
+
+      - name: rolling_7d_return_rate_spike
+        description: "Variance between daily return rate and the trailing 7-day moving average"
+        tables_involved: [orders, returns, dim_date]
+        logic_pattern: cte_window_function
+        sql_expression: |
+          WITH daily_return_rates AS (
+            SELECT 
+            d.date_day AS metric_date,
+            COUNT(DISTINCT ret.return_id)::NUMERIC / NULLIF(COUNT(DISTINCT ord.order_id), 0) * 100 AS daily_return_pct 
+            FROM {{ source('ecommerce', 'dim_date') }} d 
+            LEFT JOIN {{ source('ecommerce', 'orders') }} ord ON d.date_day = ord.order_date::DATE 
+            LEFT JOIN {{ source('ecommerce', 'returns') }} ret ON ord.order_id = ret.order_id
+            GROUP BY 1
+          )
+          SELECT
+            metric_date,
+            ROUND(
+              daily_return_pct - AVG(daily_return_pct) OVER (
+                ORDER BY metric_date ROWS BETWEEN 7 PRECEDING AND 1 PRECEDING
+              ), 2
+            ) AS value 
+            FROM daily_return_rates
+
+      - name: top_10_velocity_sku_stockout_exposure
+        description: "Daily revenue exposure for top 10 fastest-selling SKUs currently at or below reorder_level"
+        tables_involved: [order_items, orders, inventory, products]
+        logic_pattern: cte_window_ranking
+        sql_expression: |
+          WITH sku_velocity AS (
+            SELECT
+              oi.product_id,
+              oi.sku,
+              SUM(oi.quantity) / 7.0 AS avg_daily_units,
+              DENSE_RANK() OVER (ORDER BY SUM(oi.quantity) DESC) AS velocity_rank 
+            FROM {{ source('ecommerce', 'order_items') }} oi 
+              JOIN {{ source('ecommerce', 'orders') }} o ON oi.order_id = o.order_id 
+            WHERE o.order_date >= CURRENT_DATE - INTERVAL '7 days' 
+            GROUP BY 1, 2
+          )
+          SELECT
+            CURRENT_DATE AS metric_date,
+            COALESCE(SUM(sv.avg_daily_units * p.price), 0) AS value 
+            FROM sku_velocity sv 
+            JOIN {{ source('ecommerce', 'inventory') }} inv ON sv.product_id = inv.product_id 
+            JOIN {{ source('ecommerce', 'products') }} p ON sv.product_id = p.product_id 
+            WHERE sv.velocity_rank <= 10 AND inv.stock_qty <= inv.reorder_level
+
+      - name: vip_post_delivery_refund_cycle_hours
+        description: "End-to-end hours from shipment delivery to refund resolution for VIP customers"
+        tables_involved: [customers, orders, shipments, returns, refunds]
+        logic_pattern: multi_table_funnel
+        sql_expression: |
+          SELECT
+            o.order_date::DATE AS metric_date,
+            ROUND(
+              AVG(EXTRACT(EPOCH FROM (ref.resolved_at - shp.delivered_at)) / 3600.0)::NUMERIC,
+              2
+            ) AS value 
+          FROM {{ source('ecommerce', 'orders') }} o 
+          JOIN {{ source('ecommerce', 'customers') }} c ON o.customer_id = c.customer_id 
+          JOIN {{ source('ecommerce', 'shipments') }} shp ON o.order_id = shp.order_id 
+          JOIN {{ source('ecommerce', 'returns') }} ret ON o.order_id = ret.order_id 
+          JOIN {{ source('ecommerce', 'refunds') }} ref ON o.order_id = ref.order_id 
+          WHERE c.customer_tier = 'VIP' 
+          AND shp.delivered_at IS NOT NULL 
+          AND ref.resolved_at IS NOT NULL 
+          GROUP BY 1

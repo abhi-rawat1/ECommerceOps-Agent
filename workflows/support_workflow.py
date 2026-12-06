@@ -378,8 +378,7 @@ def resume_support_request(
     pending_state: dict[str, Any],
     user_id: str | None = None,
     session_id: str | None = None,
-    conversation_id: str | None = None,
-) -> dict[str, Any]:
+    conversation_id: str | None = None,) -> dict[str, Any]:
     """Merge a user's answer into pending state and continue graph execution."""
     if not pending_state:
         return process_support_request(
@@ -503,8 +502,7 @@ def process_support_request(
     approved_action: bool = False,
     user_id: str | None = None,
     session_id: str | None = None,
-    conversation_id: str | None = None,
-) -> dict[str, Any]:
+    conversation_id: str | None = None,) -> dict[str, Any]:
     request_id = str(uuid.uuid4())
     conversation_id = conversation_id or str(uuid.uuid4())
     recent_turns: list[dict[str, Any]] = []
