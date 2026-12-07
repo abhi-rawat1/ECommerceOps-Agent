@@ -1,3 +1,7 @@
+import os
+
+import pytest
+
 from core.guardrails import validate_sql_query
 from services.approval_service import create_approval_request, update_approval_status
 from services.auth_service import authenticate_support_agent
@@ -49,6 +53,7 @@ def test_block_drop_statement():
     assert result.allowed is False
 
 
+@pytest.mark.skipif(not os.getenv("OPENAI_API_KEY"), reason="Requires OPENAI_API_KEY")
 def test_llm_detects_order_status_lookup_with_hash_order_number():
     from core.guardrails import detect_support_intent
 
@@ -114,6 +119,7 @@ def test_presentation_decision_model_accepts_supported_formats():
     assert decision.format == "line_chart"
 
 
+@pytest.mark.skipif(not os.getenv("OPENAI_API_KEY") or not os.getenv("POSTGRES_URL"), reason="Requires live database and OPENAI_API_KEY")
 def test_follow_up_resume_merges_original_entities():
     from workflows.support_workflow import resume_support_request
 
@@ -132,6 +138,7 @@ def test_follow_up_resume_merges_original_entities():
     assert "10021" in str(response.get("answer", "")) or "10021" in str(response.get("approval_request", {})) or response["status"] in {"no_action_needed", "awaiting_human_approval", "action_completed"}
 
 
+@pytest.mark.skipif(not os.getenv("OPENAI_API_KEY") or not os.getenv("POSTGRES_URL"), reason="Requires live database and OPENAI_API_KEY")
 def test_customer_cancellation_requests_open_order_selection():
     from workflows.support_workflow import process_support_request
 
@@ -142,6 +149,7 @@ def test_customer_cancellation_requests_open_order_selection():
     assert "2096" in response["answer"] or "2167" in response["answer"]
 
 
+@pytest.mark.skipif(not os.getenv("OPENAI_API_KEY") or not os.getenv("POSTGRES_URL"), reason="Requires live database and OPENAI_API_KEY")
 def test_resume_customer_cancellation_with_selected_shipped_order():
     from workflows.support_workflow import process_support_request, resume_support_request
 
