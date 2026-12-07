@@ -67,6 +67,40 @@ def test_semantic_metric_loader_uses_yaml_definitions():
     assert metric["type"] == "sum"
 
 
+def test_dynamic_metric_compiler_accepts_extracted_parameters():
+    from services.dynamic_metric_compiler import ModularSemanticCompiler, METRIC_MODEL_PATH
+
+    compiler = ModularSemanticCompiler(METRIC_MODEL_PATH)
+    sql = compiler.build_sql(
+        requested_metrics=["total_revenue"],
+        grain="month",
+        start_date="2026-10-01",
+        end_date="2026-10-31",
+        slice_by="region",
+        filters=[{"column": "payment_status", "operator": "=", "value": "completed"}],
+    )
+    assert "DATE_TRUNC('month'" in sql
+    assert "2026-10-01" in sql
+    assert "2026-10-31" in sql
+    assert "region" in sql
+    assert "payment_status" in sql
+
+
+def test_dynamic_metric_compiler_accepts_week_grain_and_date_range():
+    from services.dynamic_metric_compiler import ModularSemanticCompiler, METRIC_MODEL_PATH
+
+    compiler = ModularSemanticCompiler(METRIC_MODEL_PATH)
+    sql = compiler.build_sql(
+        requested_metrics=["total_revenue"],
+        grain="week",
+        start_date="2026-09-01",
+        end_date="2026-09-30",
+    )
+    assert "DATE_TRUNC('week'" in sql
+    assert "2026-09-01" in sql
+    assert "2026-09-30" in sql
+
+
 def test_unknown_semantic_metric_falls_back_to_general_query():
     from services.metrics_service import find_semantic_metric
 
@@ -121,6 +155,20 @@ def test_resume_customer_cancellation_with_selected_shipped_order():
     assert response["approval_request"] is not None
 
 
+def test_presentation_model_accepts_stacked_chart_format():
+    from services.query_result_service import PresentationDecision
+
+    decision = PresentationDecision(
+        format="stacked_bar_chart",
+        title="Daily revenue by region",
+        x_field="metric_date",
+        y_field="value",
+        series_field="dimension_value",
+    )
+    assert decision.format == "stacked_bar_chart"
+    assert decision.series_field == "dimension_value"
+
+
 def test_presentation_model_accepts_summary_content():
     from services.query_result_service import PresentationDecision
 
@@ -132,3 +180,41 @@ def test_presentation_model_accepts_summary_content():
     )
     assert decision.format == "summary"
     assert len(decision.bullets) == 3
+
+
+def test_metric_intent_without_metric_name_falls_back_to_general_query():
+    from core.guardrails import IntentDecision, _validate_metric_intent_decision
+
+    decision = IntentDecision(intent="metric_query", confidence=0.9, entities={}, metric_name=None)
+    validated = _validate_metric_intent_decision(decision)
+    assert validated.intent == "general_query"
+    assert validated.metric_name is None
+
+
+def test_metric_intent_with_canonical_metric_name_is_preserved():
+    from core.guardrails import IntentDecision, _validate_metric_intent_decision
+
+    decision = IntentDecision(
+        intent="metric_query",
+        confidence=0.95,
+        entities={"metric_name": "total_revenue"},
+        metric_name="total_revenue",
+    )
+    validated = _validate_metric_intent_decision(decision)
+    assert validated.intent == "metric_query"
+    assert validated.metric_name == "total_revenue"
+    assert validated.entities["metric_name"] == "total_revenue"
+
+
+def test_general_intent_with_valid_catalog_metric_is_promoted():
+    from core.guardrails import IntentDecision, _validate_metric_intent_decision
+
+    decision = IntentDecision(
+        intent="general_query",
+        confidence=0.92,
+        entities={"metric_name": "refund_resolution_time_days"},
+        metric_name="refund resolution time days",
+    )
+    validated = _validate_metric_intent_decision(decision)
+    assert validated.intent == "metric_query"
+    assert validated.metric_name == "refund_resolution_time_days"

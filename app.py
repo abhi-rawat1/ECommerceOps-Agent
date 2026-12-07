@@ -1,7 +1,8 @@
 import json
 import os
-from urllib import error, request
+from urllib import error, parse, request
 import uuid
+from datetime import date
 
 import pandas as pd
 import streamlit as st
@@ -114,9 +115,15 @@ def resume_support_request_via_api(answer: str, pending_state: dict):
     return response
 
 
-def metric_lookup_via_api(metric_name: str):
+def metric_lookup_via_api(metric_name: str, grain: str = "day", start_date=None, end_date=None):
     token = st.session_state.get("access_token")
-    response = api_request("GET", f"/metrics/{metric_name}", token=token)
+    params = {"grain": grain}
+    if start_date:
+        params["start_date"] = start_date.isoformat()
+    if end_date:
+        params["end_date"] = end_date.isoformat()
+    path = f"/metrics/{metric_name}?{parse.urlencode(params)}"
+    response = api_request("GET", path, token=token)
     if not response:
         raise ValueError("Metrics API did not return a response")
     return response
@@ -126,6 +133,46 @@ def audit_events_via_api():
     token = st.session_state.get("access_token")
     response = api_request("GET", "/audit", token=token)
     return response.get("events", []) if response else []
+
+
+def render_grouped_metric_chart(df: pd.DataFrame, presentation: dict, title: str):
+    x_field = presentation.get("x_field")
+    y_field = presentation.get("y_field")
+    series_field = presentation.get("series_field")
+    if not series_field and "dimension_value" in df.columns:
+        series_field = "dimension_value"
+
+    if not x_field or not y_field or not series_field:
+        st.dataframe(df, width="stretch", hide_index=True)
+        return
+
+    required = {x_field, y_field, series_field}
+    if not required.issubset(df.columns):
+        st.dataframe(df, width="stretch", hide_index=True)
+        return
+
+    chart_df = df[[x_field, series_field, y_field]].copy()
+    chart_df[y_field] = pd.to_numeric(chart_df[y_field], errors="coerce")
+    chart_df = chart_df.dropna(subset=[x_field, y_field])
+    if chart_df.empty:
+        st.info("No chartable grouped metric values were returned.")
+        return
+
+    pivot_df = chart_df.pivot_table(
+        index=x_field,
+        columns=series_field,
+        values=y_field,
+        aggfunc="sum",
+        fill_value=0,
+    ).reset_index()
+    series_columns = [column for column in pivot_df.columns if column != x_field]
+    output_format = presentation.get("format", "stacked_bar_chart")
+    alt = f"{title} over time, stacked by {series_field.replace('_', ' ')}"
+
+    if output_format == "stacked_area_chart":
+        st.area_chart(pivot_df, x=x_field, y=series_columns, stack=True, y_label=title, alt=alt)
+    else:
+        st.bar_chart(pivot_df, x=x_field, y=series_columns, stack=True, y_label=title, alt=alt)
 
 
 def render_query_result(response: dict):
@@ -143,7 +190,7 @@ def render_query_result(response: dict):
 
     df = pd.DataFrame(rows)
     if not presentation:
-        st.dataframe(df, use_container_width=True)
+        st.dataframe(df, width="stretch")
         return
 
     output_format = presentation.get("format", "table")
@@ -162,15 +209,17 @@ def render_query_result(response: dict):
         for bullet in bullets:
             st.markdown(f"- {bullet}")
     elif output_format == "table":
-        st.dataframe(df, use_container_width=True)
+        st.dataframe(df, width="stretch")
     elif output_format == "line_chart" and x_field in df.columns and y_field in df.columns:
         st.line_chart(df.set_index(x_field)[y_field])
     elif output_format == "bar_chart" and x_field in df.columns and y_field in df.columns:
         st.bar_chart(df.set_index(x_field)[y_field])
     elif output_format == "metric" and len(df.columns) == 1:
         st.metric(title or "Metric", df.iloc[0, 0])
+    elif output_format in {"stacked_bar_chart", "stacked_area_chart"}:
+        render_grouped_metric_chart(df, presentation, title)
     else:
-        st.dataframe(df, use_container_width=True)
+        st.dataframe(df, width="stretch")
 
 
 def render_workflow_response(result: dict):
@@ -284,9 +333,14 @@ with st.sidebar:
     st.markdown("---")
     st.subheader("Quick actions")
     quick_actions = [
-        "For the Order # 2, show order total, payment status, and shipping status. Also, show the products bought under this order",
-        "total_revenue daily trend for Oct-2026 month",
-        "Inventory risk summary",
+        "For Order #2, show the order total, payment status, shipping status, and products bought",
+        "total_revenue daily trend for Sep-2026 month grouped by region",
+        "Show monthly refund_resolution_time_days by refund reason for Sep-2026",
+        "Check inventory risk and low-stock SKUs",
+        "cancel the order for customer 51",
+        "Display the order count daily trend for Oct-2026 month",
+        "Initiate a return for order 10021",
+        "Which top-5 customers placed the most orders in the last 90 days?",
     ]
     for index, action in enumerate(quick_actions):
         if st.button(action, key=f"quick_action_{index}", width="stretch"):
@@ -306,9 +360,17 @@ metrics = [
     "total_revenue",
     "order_cancellation_rate",
     "payment_failure_rate",
+    "avg_basket_size_units",
+    "low_stock_sku_count",
+    "active_catalog_avg_price",
+    "vip_customer_share_pct",
     "return_approval_turnaround_hours",
     "refund_resolution_time_days",
+    "avg_transit_time_days",
     "net_revenue_after_refunds",
+    "rolling_7d_return_rate_spike",
+    "top_10_velocity_sku_stockout_exposure",
+    "vip_post_delivery_refund_cycle_hours",
 ]
 
 with st.container():
@@ -396,7 +458,7 @@ with tabs[1]:
     pending = list_pending_approvals_for_ui()
     if pending:
         pending_df = pd.DataFrame(pending)
-        st.dataframe(pending_df, use_container_width=True)
+        st.dataframe(pending_df, width="stretch")
         for _, row in pending_df.iterrows():
             with st.container():
                 st.markdown(f"### {row['request_id']}")
@@ -423,37 +485,81 @@ with tabs[1]:
     st.subheader("Approval history")
     history = list_all_approvals_for_ui()
     if history:
-        st.dataframe(pd.DataFrame(history), use_container_width=True)
+        st.dataframe(pd.DataFrame(history), width="stretch")
 
 with tabs[2]:
     st.subheader("Semantic metrics")
-    metric_name = st.selectbox("Metric", metrics)
+
+    metric_col, grain_col, chart_col = st.columns([2, 1, 1])
+    with metric_col:
+        metric_name = st.selectbox("Metric", metrics)
+    with grain_col:
+        grain_label = st.selectbox("Grain", ["Day", "Week", "Month"], index=0)
+    with chart_col:
+        chart_style = st.selectbox("Chart view", ["Auto", "Line chart", "Stacked bar", "Table"])
+
+    date_range = st.date_input(
+        "Date range",
+        value=(date(2026, 9, 1), date(2026, 9, 30)),
+        format="YYYY-MM-DD",
+    )
+    if isinstance(date_range, tuple):
+        if len(date_range) == 2:
+            start_date, end_date = date_range
+        elif len(date_range) == 1:
+            start_date = end_date = date_range[0]
+        else:
+            start_date = date(2026, 9, 1)
+            end_date = date(2026, 9, 30)
+    else:
+        start_date = end_date = date_range
+
+    grain = grain_label.lower()
+    cache_key = f"{metric_name}|{grain}|{start_date.isoformat()}|{end_date.isoformat()}"
     refresh_metric = st.button("Refresh metric")
-    if refresh_metric or metric_name not in st.session_state.semantic_metric_results:
+
+    if refresh_metric or cache_key not in st.session_state.semantic_metric_results:
         try:
-            st.session_state.semantic_metric_results[metric_name] = metric_lookup_via_api(metric_name)
+            st.session_state.semantic_metric_results[cache_key] = metric_lookup_via_api(
+                metric_name,
+                grain=grain,
+                start_date=start_date,
+                end_date=end_date,
+            )
         except ValueError as exc:
             st.error(str(exc))
 
-    metric = st.session_state.semantic_metric_results.get(metric_name)
+    metric = st.session_state.semantic_metric_results.get(cache_key)
     if metric:
-        metric_name = metric.get("metric_name") or ""
-        title = metric_name.replace("_", " ").title()
+        canonical_name = metric.get("metric_name") or metric_name
+        title = canonical_name.replace("_", " ").title()
         sql = metric.get("sql")
-        
+
         if sql is not None:
             with st.expander(f"Generated SQL for {title}"):
                 st.code(sql, language="sql")
-            #st.metric(title, sql)
 
         rows = metric.get("rows") or []
         if rows:
             metric_df = pd.DataFrame(rows)
-            if {"metric_date", "value"}.issubset(metric_df.columns):
+            if chart_style == "Table":
+                st.dataframe(metric_df, width="stretch", hide_index=True)
+            elif chart_style == "Stacked bar" or (
+                chart_style == "Auto"
+                and {"metric_date", "dimension_value", "value"}.issubset(metric_df.columns)
+            ):
+                grouped_presentation = {
+                    "format": "stacked_bar_chart",
+                    "x_field": "metric_date",
+                    "y_field": "value",
+                    "series_field": "dimension_value",
+                }
+                render_grouped_metric_chart(metric_df, grouped_presentation, title)
+            elif {"metric_date", "value"}.issubset(metric_df.columns):
                 metric_df["value"] = pd.to_numeric(metric_df["value"], errors="coerce")
                 metric_df = metric_df.dropna(subset=["value"])
                 if not metric_df.empty:
-                    st.bar_chart(
+                    st.line_chart(
                         metric_df.set_index("metric_date")["value"],
                         y_label=title,
                         alt=f"{title} over time",

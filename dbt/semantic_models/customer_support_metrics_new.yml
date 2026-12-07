@@ -163,7 +163,7 @@ models:
         source_table: customers
         time_filter_applied: false
         type: ratio
-        sql: "COUNT(CASE WHEN customer_tier = 'VIP' THEN 1 END)::NUMERIC / NULLIF(COUNT(customer_id), 0) * 100"
+        sql: "COUNT(CASE WHEN customer_tier = 'Platinum' THEN 1 END)::NUMERIC / NULLIF(COUNT(customer_id), 0) * 100"
 
       - name: return_approval_turnaround_hours
         source_table: returns
@@ -282,7 +282,7 @@ models:
           JOIN {{ source('ecommerce', 'shipments') }} shp ON o.order_id = shp.order_id 
           JOIN {{ source('ecommerce', 'returns') }} ret ON o.order_id = ret.order_id 
           JOIN {{ source('ecommerce', 'refunds') }} ref ON o.order_id = ref.order_id 
-          WHERE c.customer_tier = 'VIP' 
+          WHERE c.customer_tier = 'Platinum' 
           AND shp.delivered_at IS NOT NULL 
           AND ref.resolved_at IS NOT NULL 
           GROUP BY 1

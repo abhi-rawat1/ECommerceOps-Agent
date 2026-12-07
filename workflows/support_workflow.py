@@ -171,6 +171,10 @@ def _intent_node(state: SupportWorkflowState) -> SupportWorkflowState:
     )
     if getattr(decision, "metric_name", None):
         entities = {**entities, "metric_name": decision.metric_name}
+    for key in ("time_grain", "start_date", "end_date", "slice_by", "filters"):
+        value = getattr(decision, key, None)
+        if value not in (None, "", [], {}):
+            entities = {**entities, key: value}
     missing = _required_missing(decision.intent, entities)
 
     payload = decision.model_dump()
@@ -275,8 +279,8 @@ def _clarification_node(state: SupportWorkflowState) -> SupportWorkflowState:
 
 
 def _metric_query_node(state: SupportWorkflowState) -> SupportWorkflowState:
+    from services.dynamic_metric_compiler import generate_semantic_metric_output
     from services.metrics_service import find_semantic_metric
-    from services.query_result_service import generate_and_execute_query
 
     entities = state.get("entities", {})
     metric_name = entities.get("metric_name")
@@ -286,23 +290,84 @@ def _metric_query_node(state: SupportWorkflowState) -> SupportWorkflowState:
         trace_request_step("metric_not_defined", state["request_id"], {"metric_name": metric_name})
         return _read_query_node({**state, "intent": "general_query"})
 
-    metric_payload = {"metric_name": metric_name, "definition": metric}
-    query_result = generate_and_execute_query(
-        state["user_message"],
-        semantic_metric=metric_payload,
-        conversation_context=_prompt_context(state),
-    )
+    canonical_name = str(metric["name"])
+    grain = str(entities.get("time_grain") or "none")
+    if grain not in {"day", "week", "month", "none"}:
+        grain = "none"
+    slice_by = str(entities.get("slice_by") or "none")
+    filters = entities.get("filters") or entities.get("filter_conditions") or None
+
+    try:
+        metric_output = generate_semantic_metric_output(
+            canonical_name,
+            grain=grain,
+            start_date=entities.get("start_date") or None,
+            end_date=entities.get("end_date") or None,
+            slice_by=slice_by,
+            filters=filters,
+        )
+    except Exception as exc:
+        trace_request_step("metric_query_failed", state["request_id"], {
+            "metric_name": canonical_name,
+            "error_type": type(exc).__name__,
+            "error": str(exc)[:500],
+        })
+        return {
+            **state,
+            "status": "blocked",
+            "answer": f"Could not execute metric '{canonical_name}'.",
+            "rows": [],
+            "presentation": None,
+            "sql": None,
+            "approval_request": None,
+        }
+
+    rows = metric_output.get("rows", [])
+    presentation = None
+    if rows:
+        columns = set().union(*(row.keys() for row in rows))
+        has_time_series = grain != "none" and "metric_date" in columns
+        has_grouped_series = (
+            slice_by != "none"
+            and "dimension_name" in columns
+            and "dimension_value" in columns
+            and any(row.get("dimension_name") == slice_by for row in rows)
+        )
+        if has_time_series and has_grouped_series:
+            output_format = "stacked_bar_chart"
+        elif has_time_series:
+            output_format = "line_chart"
+        elif "value" in columns:
+            output_format = "metric"
+        else:
+            output_format = "table"
+        presentation = {
+            "format": output_format,
+            "title": canonical_name.replace("_", " ").title(),
+            "x_field": "metric_date" if has_time_series else None,
+            "y_field": "value" if "value" in columns else None,
+            "series_field": "dimension_value" if has_grouped_series else None,
+            "summary_text": "",
+            "bullets": [],
+            "reason": "deterministic_semantic_metric_output",
+        }
+
     trace_request_step("metric_query_executed", state["request_id"], {
-        "metric_name": metric_name,
-        "sql": query_result.get("sql"),
+        "metric_name": canonical_name,
+        "sql": metric_output.get("sql"),
+        "time_grain": grain,
+        "slice_by": slice_by,
+        "start_date": entities.get("start_date"),
+        "end_date": entities.get("end_date"),
+        "filters": filters,
     })
     return {
         **state,
-        "status": query_result["status"],
-        "answer": query_result["answer"],
-        "rows": query_result.get("rows", []),
-        "presentation": query_result.get("presentation"),
-        "sql": query_result.get("sql"),
+        "status": "ok",
+        "answer": f"Semantic metric '{canonical_name}' query completed successfully.",
+        "rows": rows,
+        "presentation": presentation,
+        "sql": metric_output.get("sql"),
         "approval_request": None,
     }
 
@@ -406,6 +471,10 @@ def resume_support_request(
     merged_entities = {**previous_entities, **(decision.entities or {})}
     if getattr(decision, "metric_name", None):
         merged_entities["metric_name"] = decision.metric_name
+    for key in ("time_grain", "start_date", "end_date", "slice_by", "filters"):
+        value = getattr(decision, key, None)
+        if value not in (None, "", [], {}):
+            merged_entities[key] = value
 
     intent = pending_state.get("intent") or decision.intent
     missing = _required_missing(intent, merged_entities)

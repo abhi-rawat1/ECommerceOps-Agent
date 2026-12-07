@@ -12,10 +12,20 @@ from services.db import execute_read_query, fetch_table_schema
 
 
 class PresentationDecision(BaseModel):
-    format: Literal["table", "line_chart", "bar_chart", "metric", "text", "summary"]
+    format: Literal[
+        "table",
+        "line_chart",
+        "bar_chart",
+        "stacked_bar_chart",
+        "stacked_area_chart",
+        "metric",
+        "text",
+        "summary",
+    ]
     title: str
     x_field: str | None = None
     y_field: str | None = None
+    series_field: str | None = Field(default=None, description="Column containing the grouped/stacked series category")
     summary_text: str = ""
     bullets: list[str] = Field(default_factory=list)
     reason: str = ""
@@ -29,11 +39,14 @@ def determine_presentation(rows: list[dict[str, Any]], question: str) -> Present
             Use table for detailed records or 2 or more columns of unordered records.
             Use line_chart for time-series/trend data.
             Use bar_chart for category counts or comparisons.
+            Use stacked_bar_chart when rows contain time/category plus a dimension that should be shown as stacked bars.
+            Use stacked_area_chart when rows contain time-series values with stacked categories.
             Use metric for exactly one numeric aggregate with no category/time dimension.
             Use text when data is not suitable for table or chart.
             Use summary for narrative answers, recommendations, status explanations, or results that should be communicated as a paragraph with bullet highlights.
             For summary format, populate summary_text with a concise paragraph and bullets with 2-5 key facts.
             Set x_field and y_field to actual keys present in the sample rows.
+            Set series_field to the category/dimension key for stacked charts; otherwise null.
             Return only structured output.
             """),
         ("human", "Question: {question}\nRow count: {row_count}\nColumns: {columns}\nSample rows: {sample}"),

@@ -1,6 +1,6 @@
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel
-from typing import Any
+from typing import Any, Literal
 
 from services.approval_service import (
     approve_request,
@@ -202,9 +202,22 @@ def get_support_conversation(current_user=Depends(require_role({"support_agent",
 
 
 @app.get("/metrics/{metric_name}")
-def get_metric(metric_name: str, current_user=Depends(require_role({"support_agent", "operations_manager", "finance_analyst"}))):
+def get_metric(
+    metric_name: str,
+    grain: Literal["day", "week", "month"] = "day",
+    start_date: str | None = None,
+    end_date: str | None = None,
+    current_user=Depends(require_role({"support_agent", "operations_manager", "finance_analyst"})),
+):
     try:
-        return generate_semantic_metric_output(metric_name)
+        if start_date and end_date and start_date > end_date:
+            raise ValueError("start_date must be on or before end_date")
+        return generate_semantic_metric_output(
+            metric_name,
+            grain=grain,
+            start_date=start_date,
+            end_date=end_date,
+        )
     except ValueError as exc:
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 

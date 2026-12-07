@@ -21,9 +21,9 @@ WITH
 cte_{{ item.name }} AS (
 {% if item.kind == 'derived_fact' %}
     SELECT
-        {% if item.effective_grain != 'none' and item.effective_grain != 'date' -%}
+        {% if item.effective_grain != 'none' and item.effective_grain != 'day' -%}
         DATE_TRUNC('{{ item.effective_grain }}', {{ item.base_alias }}.{{ item.time_column }})::DATE AS period_start,
-        {% elif item.effective_grain == 'date' -%}
+        {% elif item.effective_grain == 'day' -%}
         {{ item.base_alias }}.{{ item.time_column }}::DATE AS period_start,
         {% else -%}
         CURRENT_DATE AS period_start,
@@ -53,9 +53,9 @@ cte_{{ item.name }} AS (
 
 {% elif item.kind == 'cross_table' %}
     SELECT
-        {% if item.effective_grain and item.effective_grain != '' and item.effective_grain != 'none' and item.effective_grain != 'date' -%}
+        {% if item.effective_grain and item.effective_grain != '' and item.effective_grain != 'none' and item.effective_grain != 'day' -%}
         DATE_TRUNC('{{ item.effective_grain }}', metric_date)::DATE AS period_start,
-        {% elif item.effective_grain == 'date' -%}
+        {% elif item.effective_grain == 'day' -%}
         metric_date::DATE AS period_start,
         {% else -%}
         MAX(metric_date) AS period_start,
@@ -75,9 +75,8 @@ cte_{{ item.name }} AS (
     {% if end_date %}
       AND metric_date <= '{{ end_date }}'::DATE
     {% endif %}
-    {% if item.effective_grain != 'none' and item.effective_grain != 'date' %}
     GROUP BY 1
-    {% endif %}
+    
 {% endif %}
 ){% if not loop.last %},{% endif %}
 {% endfor %}
@@ -158,8 +157,7 @@ class ModularSemanticCompiler:
                     self.adjacency[target_tbl].append((t_name, target_col, c_name, True))
 
     def _find_join_steps(
-        self, base_table: str, target_col: str
-    ) -> Optional[Tuple[List[Tuple[str, str, str, str]], bool]]:
+        self, base_table: str, target_col: str) -> Optional[Tuple[List[Tuple[str, str, str, str]], bool]]:
         """BFS shortest join path from base_table to target_col, returning (steps, has_fanout)."""
         candidate_tables = self.dimension_locations.get(target_col, [])
         if not candidate_tables:
@@ -218,8 +216,7 @@ class ModularSemanticCompiler:
         return f"{col_ref} {cond.operator} {literal}"
 
     def _rewrite_base_sql(
-        self, sql_expr: str, base_table: str, alias: str = "t0", protect_fanout: bool = False
-    ) -> str:
+        self, sql_expr: str, base_table: str, alias: str = "t0", protect_fanout: bool = False) -> str:
         """Prefixes base columns with `t0.` and upgrades COUNT() to COUNT(DISTINCT) on fan-out joins."""
         base_cols = {c["name"] for c in self.tables[base_table].get("columns", [])}
         base_pk = self.primary_keys.get(base_table)
@@ -266,8 +263,8 @@ class ModularSemanticCompiler:
         slice_by: str = "none",
         filters: Optional[List[Union[FilterCondition, Dict[str, Any]]]] = None,
         start_date: Optional[str] = None,
-        end_date: Optional[str] = None,
-    ) -> str:
+        end_date: Optional[str] = None,) -> str:
+        
         compiled_items = []
         parsed_filters = [
             f if isinstance(f, FilterCondition) else FilterCondition(**f)
@@ -356,8 +353,10 @@ class ModularSemanticCompiler:
 
             elif name in self.cross_metrics:
                 m = self.cross_metrics[name]
+                effective_grain = grain
                 compiled_items.append({
                     "kind": "cross_table",
+                    "effective_grain": effective_grain,
                     "name": name,
                     "sql_expression": self._compile_cross_table_sql(m),
                 })
@@ -365,7 +364,6 @@ class ModularSemanticCompiler:
             else:
                 valid = list(self.derived_facts) + list(self.cross_metrics)
                 raise ValueError(f"Metric '{name}' not found in semantic YAML. Valid options: {valid}")
-
         sql_output = Template(MODULAR_SQL_TEMPLATE.strip()).render(
             compiled_items=compiled_items,
             grain=grain,
@@ -425,15 +423,42 @@ class ModularSemanticCompiler:
             args_schema=DynamicInputSchema,
         )
 
-def generate_semantic_metric_output(metric_name: str) -> dict[str, Any]:
+
+def generate_semantic_metric_output(metric_name: str, 
+       grain: TimeGrain = "none",
+       start_date: Optional[str] = None, 
+       end_date: Optional[str] = None, 
+       slice_by: str = "none",
+       filters: Optional[List[Union[FilterCondition, Dict[str, Any]]]] = None,
+    ) -> dict[str, Any]:
     compiler = ModularSemanticCompiler(METRIC_MODEL_PATH)
     monthly_trend_sql = compiler.build_sql(
         requested_metrics=[metric_name],
-        grain="date",
+        grain=grain,
+        start_date=start_date,
+        end_date=end_date,
+        slice_by=slice_by,
+        filters=filters,
+    )
+    print(f"--- GENERATED SQL FOR METRIC '{metric_name}' ---")
+    print(monthly_trend_sql)
+    output = _run_metric_sql(monthly_trend_sql)
+    return {
+        "metric_name": metric_name,
+        "sql": monthly_trend_sql,
+        "rows": output,
+    }
+
+def generate_semantic_metric(metric_name: str) -> dict[str, Any]:
+    compiler = ModularSemanticCompiler(METRIC_MODEL_PATH)
+    monthly_trend_sql = compiler.build_sql(
+        requested_metrics=[metric_name],
+        grain="day",
         start_date="2026-10-01",
         end_date="2026-10-31",
     )
-
+    print(f"--- GENERATED SQL FOR METRIC '{metric_name}' ---")
+    print(monthly_trend_sql)
     output = _run_metric_sql(monthly_trend_sql)
     return {
         "metric_name": metric_name,
@@ -463,7 +488,7 @@ def _json_ready(value: Any) -> Any:
 # ==============================================================================
 if __name__ == "__main__":
     
-    print(generate_semantic_metric_output("order_cancellation_rate"))
+    print(generate_semantic_metric("order_cancellation_rate"))
     print('******')
     # generator = DbtMetricSQLGenerator(METRIC_MODEL_PATH)
     compiler = ModularSemanticCompiler(METRIC_MODEL_PATH)
@@ -477,7 +502,8 @@ if __name__ == "__main__":
             {"column": "region", "operator": "IN", "value": ["North America", "Europe"]},
             {"column": "total_amount", "operator": ">=", "value": 50},
         ],
-        start_date="2026-01-01"
+        start_date="2026-01-01",
+        end_date="2026-10-31"
     )
 
     print("--- GENERATED AD-HOC MONTHLY TREND SQL ---")

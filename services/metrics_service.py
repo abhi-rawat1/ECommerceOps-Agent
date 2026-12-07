@@ -8,7 +8,7 @@ import yaml
 from core.guardrails import validate_sql_query
 from services.db import execute_read_query
 
-METRIC_MODEL_PATH = Path(__file__).resolve().parents[1] / "dbt" / "semantic_models" / "customer_support_metrics.yml"
+METRIC_MODEL_PATH = Path(__file__).resolve().parents[1] / "dbt" / "semantic_models" / "customer_support_metrics_new.yml"
 
 # Read-only SQL derived from the semantic metric definitions.
 # Series queries return period + value so the dashboard can chart one metric at a time.
@@ -104,8 +104,10 @@ def load_semantic_metric_definitions() -> dict[str, dict[str, Any]]:
         model = yaml.safe_load(handle) or {}
     metrics: dict[str, dict[str, Any]] = {}
     for model_entry in model.get("models", []):
-        for metric in model_entry.get("metrics", []):
-            metrics[str(metric["name"])] = metric
+        for metric in model_entry.get("derived_facts", []) + model_entry.get("cross_table_metrics", []):
+            definition = dict(metric)
+            definition.setdefault("name", str(metric["name"]))
+            metrics[str(metric["name"])] = definition
     return metrics
 
 
