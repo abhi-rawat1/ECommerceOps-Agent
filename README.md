@@ -59,12 +59,12 @@ The detailed component and request flow is documented in [docs/architecture.md](
 
 ## Intended Audience
 
+- Enterprise architects evaluating agentic SQL systems
+- Engineering teams building approval-aware AI Harness enabled assistants
+- Platform and application developers
+- Finance and revenue operations analysts
 - E-commerce operations and support teams
 - Customer service managers
-- Finance and revenue operations analysts
-- Platform and application developers
-- Enterprise architects evaluating agentic SQL systems
-- Engineering teams building approval-aware AI assistants
 
 ## Key Features
 
