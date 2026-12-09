@@ -1,13 +1,13 @@
 # Roadmap
 
 ## Near term
+- LLM Evaluation
+- Feedback Loop Integration
+- Multi-Cloud Cross-platform setup and Deployment
+- Re-invent User Interface
+- Build Skills for ECommerce Operation and Safe Agentic System Implementation
+- MCP or tool-provider integrations
 
-- Clean public-repository and secret-scanning setup
-- Cross-platform local setup and Docker validation
-- CI for tests and security checks
-- Isolated test databases and fixtures
-- Hashed passwords and mandatory production JWT configuration
-- Structured approval and audit database storage
 
 ## Medium term
 
@@ -17,10 +17,14 @@
 - Workflow retries and idempotency
 - Multi-tenant support
 - Async background processing for external commerce systems
+- Clean public-repository and secret-scanning setup
+- CI for tests and security checks
+- Isolated test databases and fixtures
+- Hashed passwords and mandatory production JWT configuration
+- Structured approval and audit database storage
 
 ## Long term
 
-- MCP or tool-provider integrations
 - Policy-driven multi-agent orchestration
 - Fraud, inventory, and refund-risk models
 - Streaming traces and real-time operational alerts
