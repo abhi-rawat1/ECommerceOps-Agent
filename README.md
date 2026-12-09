@@ -48,6 +48,14 @@ Watch the product walkthrough:
 
 https://github.com/user-attachments/assets/0e93a963-6be4-4829-88dd-adbeb3f7e493
 
+## Architecture
+
+### Architecture Diagram
+
+![ECommerceOps-Agent architecture diagram](docs/architecture_diagram.jpg)
+
+The detailed component and request flow is documented in [docs/architecture.md](docs/architecture.md).
+
 ## Intended Audience
 
 - E-commerce operations and support teams
@@ -121,13 +129,6 @@ Initiate a return for order 10021.
 Submit a refund approval for damaged order 10021.
 Cancel the open order for customer 51.
 ```
-
-
-### Architecture Diagram
-
-![ECommerceOps-Agent architecture diagram](docs/architecture_diagram.jpg)
-
-The detailed component and request flow is documented in [docs/architecture.md](docs/architecture.md).
 
 ## Repository Structure
 
