@@ -10,6 +10,7 @@ ECommerce Ops-Agent is a Multi-Agentic E-Commerce operations platform featuring 
 
 - [Purpose](#purpose)
 - [Product Demo](#product-demo)
+- [Architecture](#architecture)
 - [Intended Audience](#intended-audience)
 - [Key Features](#key-features)
 - [Supported Roles](#supported-roles)
