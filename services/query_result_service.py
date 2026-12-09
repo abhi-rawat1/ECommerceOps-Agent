@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from config import settings
 from core.guardrails import validate_sql_query
+from core.tracing import get_langfuse_langchain_handler, langfuse_observation
 from services.db import execute_read_query, fetch_table_schema
 
 
@@ -31,7 +32,12 @@ class PresentationDecision(BaseModel):
     reason: str = ""
 
 
-def determine_presentation(rows: list[dict[str, Any]], question: str) -> PresentationDecision:
+def determine_presentation(
+    rows: list[dict[str, Any]],
+    question: str,
+    langfuse_handler: Any | None = None,
+    request_id: str | None = None,
+) -> PresentationDecision:
     llm = ChatOpenAI(model=settings.model_name, api_key=settings.openai_api_key, timeout=settings.llm_timeout_seconds, max_retries=1)
     prompt = ChatPromptTemplate.from_messages([
         ("system", """
@@ -54,18 +60,36 @@ def determine_presentation(rows: list[dict[str, Any]], question: str) -> Present
     structured = llm.with_structured_output(PresentationDecision, method="function_calling", strict=False)
     columns = sorted({key for row in rows for key in row.keys()}) if rows else []
     sample = rows[:5]
-    return (prompt | structured).invoke({
-        "question": question,
-        "row_count": len(rows),
-        "columns": ", ".join(columns),
-        "sample": sample,
-    })
+
+    handler = langfuse_handler or get_langfuse_langchain_handler()
+    invoke_kwargs = {"callbacks": [handler]} if handler is not None else None
+    with langfuse_observation(
+        "presentation_selection",
+        input_payload={"question": question, "row_count": len(rows), "columns": columns, "sample": sample},
+        request_id=request_id,
+    ) as presentation_span:
+        input_payload = {
+            "question": question,
+            "row_count": len(rows),
+            "columns": ", ".join(columns),
+            "sample": sample,
+        }
+        if invoke_kwargs:
+            decision = (prompt | structured).invoke(input_payload, config=invoke_kwargs)
+        else:
+            decision = (prompt | structured).invoke(input_payload)
+
+    if presentation_span is not None:
+        presentation_span.update(output=decision.model_dump())
+    return decision
 
 
 def generate_and_execute_query(
     question: str,
     semantic_metric: dict[str, Any] | None = None,
     conversation_context: str | None = None,
+    langfuse_handler: Any | None = None,
+    request_id: str | None = None,
 ) -> dict[str, Any]:
     schema = fetch_table_schema()
     metric_context = semantic_metric or {}
@@ -86,24 +110,54 @@ def generate_and_execute_query(
         ("human", "Question: {question}\nSchema: {schema}\nSemantic metric definition: {metric_context}\nConversation context: {conversation_context}"),
     ])
 
-    sql = str((prompt | llm).invoke({
+    handler = langfuse_handler or get_langfuse_langchain_handler()
+    invoke_kwargs = {"callbacks": [handler]} if handler is not None else None
+    sql_inputs = {
         "question": question,
         "schema": schema,
         "metric_context": metric_context,
         "conversation_context": conversation_context or "",
-    }).content).strip()
+    }
+    with langfuse_observation(
+        "sql_generation",
+        input_payload=sql_inputs,
+        request_id=request_id,
+    ) as sql_span:
+        if invoke_kwargs:
+            sql_response = (prompt | llm).invoke(sql_inputs, config=invoke_kwargs)
+        else:
+            sql_response = (prompt | llm).invoke(sql_inputs)
+
+    sql = str(sql_response.content).strip()
     if sql.startswith("```"):
         sql = sql.replace("```sql", "").replace("```", "").strip()
+
+    if sql_span is not None:
+        sql_span.update(output={"sql": sql})
 
     guard = validate_sql_query(sql)
     if not guard.allowed:
         return {"status": "blocked", "answer": guard.reason, "sql": sql, "rows": [], "presentation": None}
 
-    rows = execute_read_query(guard.sanitized_sql)
+    with langfuse_observation(
+        "sql_execution",
+        input_payload={"sql": guard.sanitized_sql},
+        request_id=request_id,
+        metadata={"database": "postgres"},
+    ) as execution_span:
+        rows = execute_read_query(guard.sanitized_sql)
+
     if not isinstance(rows, list):
         rows = []
+    if execution_span is not None:
+        execution_span.update(output={"row_count": len(rows)})
 
-    presentation = determine_presentation(rows, question)
+    presentation = determine_presentation(
+        rows,
+        question,
+        langfuse_handler=handler,
+        request_id=request_id,
+    )
     return {
         "status": "ok",
         "answer": "Query completed successfully.",

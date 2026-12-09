@@ -50,7 +50,7 @@ jobs:
           DB_SCHEMA: ecommerce
           APP_ENV: dev
           LANGGRAPH_CHECKPOINT_STORE: memory
-        run: python scripts/load_ecommerce_data.py
+        run: python -m scripts.load_ecommerce_data
 
       - name: Run tests
         env:

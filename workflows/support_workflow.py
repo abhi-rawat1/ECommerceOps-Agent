@@ -10,6 +10,7 @@ from core.tracing import (
     flush_langfuse,
     get_langfuse_langchain_handler,
     langfuse_workflow_trace,
+    langfuse_observation,
     mask_sensitive_text,
     trace_request_step,
 )
@@ -163,7 +164,13 @@ def _persisted_workflow_state(state: dict[str, Any]) -> dict[str, Any]:
 def _intent_node(state: SupportWorkflowState) -> SupportWorkflowState:
     request_id = state["request_id"]
     trace_request_step("request_received", request_id, {"user_message": state["user_message"]})
-    decision = detect_support_intent(state["user_message"], conversation_context=_prompt_context(state))
+    handler = get_langfuse_langchain_handler()
+    decision = detect_support_intent(
+        state["user_message"],
+        conversation_context=_prompt_context(state),
+        langfuse_handler=handler,
+        request_id=request_id,
+    )
     entities = _merge_referenced_entities(
         state["user_message"],
         decision.entities or {},
@@ -209,9 +216,12 @@ def _read_query_node(state: SupportWorkflowState) -> SupportWorkflowState:
 
     request_id = state["request_id"]
     trace_request_step("read_query_started", request_id, {"intent": state["intent"]})
+    handler = get_langfuse_langchain_handler()
     query_result = generate_and_execute_query(
         state["user_message"],
         conversation_context=_prompt_context(state),
+        langfuse_handler=handler,
+        request_id=request_id,
     )
     trace_request_step("final_response", request_id, {
         "sql": query_result.get("sql"),
@@ -298,14 +308,29 @@ def _metric_query_node(state: SupportWorkflowState) -> SupportWorkflowState:
     filters = entities.get("filters") or entities.get("filter_conditions") or None
 
     try:
-        metric_output = generate_semantic_metric_output(
-            canonical_name,
-            grain=grain,
-            start_date=entities.get("start_date") or None,
-            end_date=entities.get("end_date") or None,
-            slice_by=slice_by,
-            filters=filters,
-        )
+        with langfuse_observation(
+            "metric_query",
+            input_payload={
+                "metric_name": canonical_name,
+                "grain": grain,
+                "slice_by": slice_by,
+                "start_date": entities.get("start_date"),
+                "end_date": entities.get("end_date"),
+                "filters": filters,
+            },
+            request_id=state["request_id"],
+            metadata={"metric_name": canonical_name},
+        ) as metric_span:
+            metric_output = generate_semantic_metric_output(
+                canonical_name,
+                grain=grain,
+                start_date=entities.get("start_date") or None,
+                end_date=entities.get("end_date") or None,
+                slice_by=slice_by,
+                filters=filters,
+            )
+        if metric_span is not None:
+            metric_span.update(output={"row_count": len(metric_output.get("rows", [])), "sql": metric_output.get("sql")})
     except Exception as exc:
         trace_request_step("metric_query_failed", state["request_id"], {
             "metric_name": canonical_name,
@@ -384,10 +409,18 @@ def _lifecycle_action_node(state: SupportWorkflowState) -> SupportWorkflowState:
     if not order_id and not customer_id:
         return {**state, "status": "awaiting_follow_up", "answer": "Please provide the order ID or customer ID.", "missing_fields": ["order_id or customer_id"]}
 
-    if intent == "initiate_refund":
-        result = process_refund(order_id, reason, "support-agent")
-    else:
-        result = process_cancel_or_return(order_id, intent, reason, "support-agent", customer_id=customer_id)
+    with langfuse_observation(
+        "lifecycle_action_evaluation",
+        input_payload={"intent": intent, "order_id": order_id, "customer_id": customer_id},
+        request_id=state["request_id"],
+        metadata={"intent": intent},
+    ) as lifecycle_span:
+        if intent == "initiate_refund":
+            result = process_refund(order_id, reason, "support-agent")
+        else:
+            result = process_cancel_or_return(order_id, intent, reason, "support-agent", customer_id=customer_id)
+    if lifecycle_span is not None:
+        lifecycle_span.update(output={"status": result["status"], "approval_request": result.get("approval_request")})
 
     trace_request_step("lifecycle_action_evaluated", state["request_id"], {"intent": intent, "order_id": order_id, "status": result["status"]})
     return {
@@ -467,7 +500,23 @@ def resume_support_request(
     recent_turns = load_recent_turns(conversation_id, user_id, limit=10) if user_id else []
     memories = list_memories(user_id, "user") if user_id else []
     conversation_context = _format_conversation_context(recent_turns, memories)
-    decision = detect_support_intent(combined_message, conversation_context=conversation_context)
+    request_id = str(pending_state.get("request_id") or uuid.uuid4())
+    root_context = langfuse_workflow_trace(
+        name="support-workflow-follow-up",
+        input_payload={"follow_up_answer": follow_up_answer, "original_message": original_message},
+        request_id=request_id,
+        user_id=user_id,
+        session_id=session_id,
+    )
+    root_span = root_context.__enter__()
+    handler = get_langfuse_langchain_handler()
+
+    decision = detect_support_intent(
+        combined_message,
+        conversation_context=conversation_context,
+        langfuse_handler=handler,
+        request_id=request_id,
+    )
     merged_entities = {**previous_entities, **(decision.entities or {})}
     if getattr(decision, "metric_name", None):
         merged_entities["metric_name"] = decision.metric_name
@@ -481,7 +530,6 @@ def resume_support_request(
     if not missing:
         missing = _required_missing(decision.intent, merged_entities)
 
-    request_id = str(pending_state.get("request_id") or uuid.uuid4())
     state: SupportWorkflowState = {
         "user_message": combined_message,
         "original_message": original_message,
@@ -507,6 +555,15 @@ def resume_support_request(
     thread_config = {"configurable": {"thread_id": conversation_id}}
     final_state = _support_workflow.invoke(state, thread_config)
     trace_request_step("workflow_resumed", request_id, {"status": final_state["status"], "intent": intent})
+
+    if root_span is not None:
+        root_span.update(
+            input={"follow_up_answer": follow_up_answer, "original_message": original_message},
+            output={"status": final_state["status"], "answer": final_state.get("answer")},
+            metadata={"intent": intent, "confidence": decision.confidence, "request_id": request_id},
+        )
+    root_context.__exit__(None, None, None)
+    flush_langfuse()
 
     pending_state_output = None
     if final_state["status"] == "awaiting_follow_up":

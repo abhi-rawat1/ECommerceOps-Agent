@@ -155,7 +155,12 @@ def _validate_metric_intent_decision(decision: IntentDecision) -> IntentDecision
     return decision
 
 
-def detect_support_intent(message: str, conversation_context: str | None = None) -> IntentDecision:
+def detect_support_intent(
+    message: str,
+    conversation_context: str | None = None,
+    langfuse_handler: Any | None = None,
+    request_id: str | None = None,
+) -> IntentDecision:
     if not settings.openai_api_key:
         return IntentDecision(
             intent="general_query",
@@ -176,9 +181,15 @@ def detect_support_intent(message: str, conversation_context: str | None = None)
     classifier = llm.with_structured_output(IntentDecision, method="function_calling", strict=False)
 
     try:
-        from core.tracing import get_langfuse_langchain_handler
+        from core.tracing import (
+            get_langfuse_langchain_handler,
+            langfuse_observation,
+            trace_request_step,
+        )
 
-        handler = get_langfuse_langchain_handler()
+        handler = langfuse_handler
+        if handler is None:
+            handler = get_langfuse_langchain_handler()
         human_message = message
         if conversation_context and conversation_context.strip():
             human_message = (
@@ -190,13 +201,21 @@ def detect_support_intent(message: str, conversation_context: str | None = None)
 
         system_prompt = _INTENT_SYSTEM_PROMPT + _semantic_metric_catalog_prompt()
         invoke_kwargs = {"callbacks": [handler]} if handler is not None else None
-        if invoke_kwargs:
-            decision = classifier.invoke(
-                [("system", system_prompt), ("human", human_message)],
-                config=invoke_kwargs,
-            )
-        else:
-            decision = classifier.invoke([("system", system_prompt), ("human", human_message)])
+        with langfuse_observation(
+            "intent_detection",
+            input_payload={"message": message, "conversation_context": conversation_context},
+            request_id=request_id,
+        ) as intent_span:
+            if invoke_kwargs:
+                decision = classifier.invoke(
+                    [("system", system_prompt), ("human", human_message)],
+                    config=invoke_kwargs,
+                )
+            else:
+                decision = classifier.invoke([("system", system_prompt), ("human", human_message)])
+
+        if intent_span is not None:
+            intent_span.update(output=decision.model_dump())
         return _validate_metric_intent_decision(decision)
     except Exception as exc:
         try:
@@ -204,7 +223,7 @@ def detect_support_intent(message: str, conversation_context: str | None = None)
 
             trace_request_step(
                 "intent_classification_failed",
-                "unknown",
+                request_id or "unknown",
                 {"error_type": type(exc).__name__, "error": str(exc)[:500]},
             )
         except Exception:

@@ -41,6 +41,11 @@ def _get_langfuse_client():
         return _langfuse_client
     _langfuse_init_attempted = True
 
+    app_env = os.getenv("APP_ENV", "development").strip().lower()
+    if app_env in {"test", "testing"}:
+        return None
+    if not settings.langfuse_tracing_enabled:
+        return None
     if not settings.langfuse_public_key or not settings.langfuse_secret_key:
         return None
 
@@ -115,6 +120,38 @@ def langfuse_workflow_trace(
     with attributes:
         with observation as root:
             yield root
+
+
+@contextmanager
+def langfuse_observation(
+    name: str,
+    input_payload: Any = None,
+    request_id: str | None = None,
+    metadata: dict[str, Any] | None = None,
+) -> Iterator[Any | None]:
+    """Create a named child span in the active Langfuse workflow context."""
+    client = _get_langfuse_client()
+    if client is None:
+        yield None
+        return
+
+    span_metadata = dict(metadata or {})
+    if request_id:
+        span_metadata["request_id"] = request_id
+
+    try:
+        observation = client.start_as_current_observation(
+            as_type="span",
+            name=name,
+            input=mask_sensitive_text(input_payload),
+            metadata=span_metadata,
+        )
+    except Exception:
+        yield None
+        return
+
+    with observation as span:
+        yield span
 
 
 def write_audit_event(event_type: str, payload: dict[str, Any], request_id: str | None = None) -> dict[str, Any]:

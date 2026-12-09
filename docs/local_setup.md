@@ -80,7 +80,7 @@ Set PostgreSQL-backed LangGraph checkpoints in `.env`:
 Run:
 
 ```bash
-python scripts/load_ecommerce_data.py
+python -m scripts.load_ecommerce_data
 ```
 
 This applies numbered SQL migrations, creates the agent memory tables and LangGraph checkpoint infrastructure, and loads the e-commerce seed data.
@@ -155,7 +155,7 @@ Then access:
 
 ```bash
 python -m pytest -q
-python scripts/load_ecommerce_data.py
+python -m scripts.load_ecommerce_data
 streamlit run app.py
 uvicorn api:app --host 0.0.0.0 --port 8000 --reload
 ```

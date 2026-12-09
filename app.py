@@ -3,12 +3,14 @@ import os
 from urllib import error, parse, request
 import uuid
 from datetime import date
+from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 import streamlit as st
 
 API_BASE_URL = os.getenv("CUSTOMER_SUPPORT_API_URL", "http://localhost:8000")
 API_REQUEST_TIMEOUT_SECONDS = int(os.getenv("API_REQUEST_TIMEOUT_SECONDS", "180"))
+METRIC_THREAD_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="metric-loader")
 
 
 def api_request(method: str, path: str, payload: dict | None = None, token: str | None = None):
@@ -115,8 +117,8 @@ def resume_support_request_via_api(answer: str, pending_state: dict):
     return response
 
 
-def metric_lookup_via_api(metric_name: str, grain: str = "day", start_date=None, end_date=None):
-    token = st.session_state.get("access_token")
+def metric_lookup_via_api(metric_name: str, grain: str = "day", start_date=None, end_date=None, token: str | None = None):
+    token = token or st.session_state.get("access_token")
     params = {"grain": grain}
     if start_date:
         params["start_date"] = start_date.isoformat()
@@ -290,9 +292,13 @@ if "question_input" not in st.session_state:
     st.session_state.question_input = "Display the order count daily trend for Oct-2026 month"
 if "semantic_metric_results" not in st.session_state:
     st.session_state.semantic_metric_results = {}
+if "semantic_metric_loading" not in st.session_state:
+    st.session_state.semantic_metric_loading = {}
+if "semantic_metric_errors" not in st.session_state:
+    st.session_state.semantic_metric_errors = {}
 
 if st.session_state.user is None:
-    st.title("CustomerSupportAssist")
+    st.title("ECommerceOps - Customer Support Assist Portal")
     st.caption("Internal support operations portal")
     with st.form("login_form"):
         username = st.text_input("Username")
@@ -488,88 +494,119 @@ with tabs[1]:
         st.dataframe(pd.DataFrame(history), width="stretch")
 
 with tabs[2]:
-    st.subheader("Semantic metrics")
+    def _render_semantic_metrics_tab():
+        st.subheader("Semantic metrics")
 
-    metric_col, grain_col, chart_col = st.columns([2, 1, 1])
-    with metric_col:
-        metric_name = st.selectbox("Metric", metrics)
-    with grain_col:
-        grain_label = st.selectbox("Grain", ["Day", "Week", "Month"], index=0)
-    with chart_col:
-        chart_style = st.selectbox("Chart view", ["Auto", "Line chart", "Stacked bar", "Table"])
+        metric_col, grain_col, chart_col = st.columns([2, 1, 1])
+        with metric_col:
+            metric_name = st.selectbox("Metric", metrics)
+        with grain_col:
+            grain_label = st.selectbox("Grain", ["Day", "Week", "Month"], index=0)
+        with chart_col:
+            chart_style = st.selectbox("Chart view", ["Auto", "Line chart", "Stacked bar", "Table"])
 
-    date_range = st.date_input(
-        "Date range",
-        value=(date(2026, 9, 1), date(2026, 9, 30)),
-        format="YYYY-MM-DD",
-    )
-    if isinstance(date_range, tuple):
-        if len(date_range) == 2:
-            start_date, end_date = date_range
-        elif len(date_range) == 1:
-            start_date = end_date = date_range[0]
-        else:
-            start_date = date(2026, 9, 1)
-            end_date = date(2026, 9, 30)
-    else:
-        start_date = end_date = date_range
-
-    grain = grain_label.lower()
-    cache_key = f"{metric_name}|{grain}|{start_date.isoformat()}|{end_date.isoformat()}"
-    refresh_metric = st.button("Refresh metric")
-
-    if refresh_metric or cache_key not in st.session_state.semantic_metric_results:
-        try:
-            st.session_state.semantic_metric_results[cache_key] = metric_lookup_via_api(
-                metric_name,
-                grain=grain,
-                start_date=start_date,
-                end_date=end_date,
-            )
-        except ValueError as exc:
-            st.error(str(exc))
-
-    metric = st.session_state.semantic_metric_results.get(cache_key)
-    if metric:
-        canonical_name = metric.get("metric_name") or metric_name
-        title = canonical_name.replace("_", " ").title()
-        sql = metric.get("sql")
-
-        if sql is not None:
-            with st.expander(f"Generated SQL for {title}"):
-                st.code(sql, language="sql")
-
-        rows = metric.get("rows") or []
-        if rows:
-            metric_df = pd.DataFrame(rows)
-            if chart_style == "Table":
-                st.dataframe(metric_df, width="stretch", hide_index=True)
-            elif chart_style == "Stacked bar" or (
-                chart_style == "Auto"
-                and {"metric_date", "dimension_value", "value"}.issubset(metric_df.columns)
-            ):
-                grouped_presentation = {
-                    "format": "stacked_bar_chart",
-                    "x_field": "metric_date",
-                    "y_field": "value",
-                    "series_field": "dimension_value",
-                }
-                render_grouped_metric_chart(metric_df, grouped_presentation, title)
-            elif {"metric_date", "value"}.issubset(metric_df.columns):
-                metric_df["value"] = pd.to_numeric(metric_df["value"], errors="coerce")
-                metric_df = metric_df.dropna(subset=["value"])
-                if not metric_df.empty:
-                    st.line_chart(
-                        metric_df.set_index("metric_date")["value"],
-                        y_label=title,
-                        alt=f"{title} over time",
-                    )
-                else:
-                    st.info("No chartable metric values were returned.")
+        date_range = st.date_input(
+            "Date range",
+            value=(date(2026, 9, 1), date(2026, 9, 30)),
+            format="YYYY-MM-DD",
+        )
+        if isinstance(date_range, tuple):
+            if len(date_range) == 2:
+                start_date, end_date = date_range
+            elif len(date_range) == 1:
+                start_date = end_date = date_range[0]
             else:
-                st.info("Metric response does not contain period and value data for a chart.")
+                start_date, end_date = date(2026, 9, 1), date(2026, 9, 30)
         else:
-            st.info("No metric trend data was returned.")
+            start_date = end_date = date_range
+
+        grain = grain_label.lower()
+        cache_key = f"{metric_name}|{grain}|{start_date.isoformat()}|{end_date.isoformat()}"
+        refresh_metric = st.button("Refresh metric")
+
+        loading = st.session_state.semantic_metric_loading
+        errors = st.session_state.semantic_metric_errors
+
+        future = loading.get(cache_key)
+        if future is not None and future.done():
+            loading.pop(cache_key, None)
+            try:
+                st.session_state.semantic_metric_results[cache_key] = future.result()
+                errors.pop(cache_key, None)
+            except Exception as exc:
+                errors[cache_key] = str(exc)
+
+        if refresh_metric:
+            loading.pop(cache_key, None)
+            st.session_state.semantic_metric_results.pop(cache_key, None)
+            errors.pop(cache_key, None)
+
+        future = loading.get(cache_key)
+        if (refresh_metric or cache_key not in st.session_state.semantic_metric_results) and future is None:
+            token = st.session_state.get("access_token")
+            loading[cache_key] = METRIC_THREAD_POOL.submit(
+                metric_lookup_via_api,
+                metric_name,
+                grain,
+                start_date,
+                end_date,
+                token,
+            )
+
+        if cache_key in loading:
+            st.info("Loading metric in the background…")
+
+        error_message = errors.get(cache_key)
+        if error_message:
+            st.error(error_message)
+
+        metric = st.session_state.semantic_metric_results.get(cache_key)
+        if metric:
+            canonical_name = metric.get("metric_name") or metric_name
+            title = canonical_name.replace("_", " ").title()
+            sql = metric.get("sql")
+
+            if sql is not None:
+                with st.expander(f"Generated Deterministic SQL for '{title}' via Semantic metric lookup"):
+                    st.code(sql, language="sql")
+
+            rows = metric.get("rows") or []
+            if rows:
+                metric_df = pd.DataFrame(rows)
+                if chart_style == "Table":
+                    st.dataframe(metric_df, width="stretch", hide_index=True)
+                elif chart_style == "Stacked bar" or (
+                    chart_style == "Auto"
+                    and {"metric_date", "dimension_value", "value"}.issubset(metric_df.columns)
+                ):
+                    grouped_presentation = {
+                        "format": "stacked_bar_chart",
+                        "x_field": "metric_date",
+                        "y_field": "value",
+                        "series_field": "dimension_value",
+                    }
+                    render_grouped_metric_chart(metric_df, grouped_presentation, title)
+                elif {"metric_date", "value"}.issubset(metric_df.columns):
+                    metric_df["value"] = pd.to_numeric(metric_df["value"], errors="coerce")
+                    metric_df = metric_df.dropna(subset=["value"])
+                    if not metric_df.empty:
+                        st.line_chart(
+                            metric_df.set_index("metric_date")["value"],
+                            y_label=title,
+                            alt=f"{title} over time",
+                        )
+                    else:
+                        st.info("No chartable metric values were returned.")
+                else:
+                    st.info("Metric response does not contain period and value data for a chart.")
+            else:
+                st.info("No metric trend data was returned.")
+
+    if hasattr(st, "fragment"):
+        render_semantic_metrics_tab = st.fragment(run_every="1s")(_render_semantic_metrics_tab)
+    else:
+        render_semantic_metrics_tab = _render_semantic_metrics_tab
+    render_semantic_metrics_tab()
 
 with tabs[3]:
     st.subheader("Audit trail")

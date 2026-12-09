@@ -237,7 +237,7 @@ cp .env.example .env
 Configure `.env`, create the PostgreSQL schema, and load demonstration data:
 
 ```bash
-python scripts/load_ecommerce_data.py
+python -m scripts.load_ecommerce_data
 ```
 
 Start the API:
