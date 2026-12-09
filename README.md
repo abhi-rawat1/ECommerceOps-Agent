@@ -122,50 +122,10 @@ Submit a refund approval for damaged order 10021.
 Cancel the open order for customer 51.
 ```
 
-## Architecture
 
-```mermaid
-flowchart LR
-    User[Viewer or Operations User] --> UI[Streamlit UI Dashboard]
-    UI --> API[FastAPI]
-    subgraph FastAPIServer ["FastAPIServer "]
-        API --> Auth[JWT and RBAC Autorization]
-        Auth --> Process[New Request]
-        Auth --> Resume[Resume Request]
-        
-        subgraph Traces ["LangGraph Workflow with Guardrails & Trace/Langfuse Events "]
-            Resume --> MergedState[Merge original request and follow-up answer]
-            Process --> LLMAgentIntentDetection{LLM Agent Intent Detection}
-            MergedState --> LLMAgentIntentDetection{LLM Agent Intent Detection}
-            LLMAgentIntentDetection -->|Metrics| Metrics[Semantic DBT Metrics Definitions]
-            Metrics --> DB[(PostgreSQL)]
-            
-            LLMAgentIntentDetection -->|General Query| LLMSQLGeneratorAgent
-            LLMSQLGeneratorAgent[LLM SQL Generator Agent] --> Guardrails[SQL and Action Guardrails] 
-            Guardrails --> DB[(PostgreSQL)]
-            
-            LLMAgentIntentDetection -->|Order Lifecycle Action| ApprovalWorkflow[Approval HITL Workflow]
-            ApprovalWorkflow --> DB[(PostgreSQL)]
+### Architecture Diagram
 
-            DB --> Response[LLM Response Generator Agent- Chart/grid/summary/results]
-
-            LLMAgentIntentDetection -->|Missing Info/ Clarification Needed| Response
-            
-        end
-        classDef highlight fill:#dbeafe,stroke:#1d4ed8,stroke-width:3px,color:#1e3a8a
-        class LLMAgentIntentDetection,Response,LLMSQLGeneratorAgent highlight
-        
-        classDef subboxhighlight1 fill:#C5F3C5,stroke:#C5F3C5,stroke-width:3px,color:#1b5e20
-        class Traces subboxhighlight1
-
-        Auth --> Approval[Approval Workflow- Cancel/Approve/Reject]
-        Approval --> |Update Approval Request| DB1[(PostgreSQL)]
-    end
-    classDef boxhighlight fill:#e8f5e9,stroke:#2e7d32,stroke-width:3px,color:#1b5e20
-    class FastAPIServer boxhighlight
-    Response --> UI1[Streamlit UI Dashboard]
-    DB1 -->  UI1[Streamlit UI Dashboard]
-```
+![ECommerceOps-Agent architecture diagram](docs/architecture_diagram.jpg)
 
 The detailed component and request flow is documented in [docs/architecture.md](docs/architecture.md).
 

@@ -1,5 +1,9 @@
 # ECommerceOps-Agent Architecture
 
+## Architecture diagram
+
+![ECommerceOps-Agent architecture diagram](architecture_diagram.jpg)
+
 ## Runtime components
 
 - **Streamlit dashboards:** support operations, analytics, and administration interfaces.
