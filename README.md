@@ -9,6 +9,7 @@ ECommerce Ops-Agent is a Multi-Agentic E-Commerce operations platform featuring 
 ## Table of Contents
 
 - [Purpose](#purpose)
+- [Product Demo](#product-demo)
 - [Intended Audience](#intended-audience)
 - [Key Features](#key-features)
 - [Supported Roles](#supported-roles)
@@ -40,6 +41,12 @@ ECommerceOps-Agent demonstrates how an agentic application can assist e-commerce
 - recording operator decisions and evidence for audit and troubleshooting.
 
 The project bridges conversational support with the operational controls of a production-style e-commerce platform.
+
+## Product Demo
+
+Watch the product walkthrough:
+
+https://github.com/user-attachments/assets/0e93a963-6be4-4829-88dd-adbeb3f7e493
 
 ## Intended Audience
 
