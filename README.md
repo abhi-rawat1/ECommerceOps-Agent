@@ -168,6 +168,8 @@ Cancel the open order for customer 51.
 ├── dbt/semantic_models/
 ├── migrations/
 ├── tests/
+├── skills/
+│   └── guardrailed-ecommerce-operations-agent-builder/ # E-commerce agent safety harness skill
 ├── docs/
 └── deployment/
 ```
@@ -340,6 +342,7 @@ The current detailed roadmap is in [docs/roadmap.md](docs/roadmap.md).
 - [Deployment](docs/deployment.md)
 - [Operator guide](docs/operator-guide.md)
 - [Roadmap](docs/roadmap.md)
+- [Reusable Agent Skill and Agensi listing](docs/agensi-skill-listings.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 - [Changelog](CHANGELOG.md)
