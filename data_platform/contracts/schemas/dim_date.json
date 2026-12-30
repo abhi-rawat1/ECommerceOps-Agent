@@ -1,0 +1,14 @@
+{
+  "entity": "dim_date",
+  "version": "1.0.0",
+  "primary_key": ["date_day"],
+  "columns": [
+    {"name": "date_day", "type": "date", "nullable": false},
+    {"name": "week_start_date", "type": "date", "nullable": false},
+    {"name": "month_start_date", "type": "date", "nullable": false},
+    {"name": "quarter_start_date", "type": "date", "nullable": false},
+    {"name": "year_num", "type": "int", "nullable": false},
+    {"name": "day_of_week", "type": "int", "nullable": false},
+    {"name": "is_weekend", "type": "boolean", "nullable": false}
+  ]
+}

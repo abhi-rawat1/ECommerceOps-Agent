@@ -1,0 +1,16 @@
+{
+  "entity": "shipments",
+  "version": "1.0.0",
+  "primary_key": ["shipment_id"],
+  "event_key": ["event_id"],
+  "columns": [
+    {"name": "event_id", "type": "string", "nullable": false},
+    {"name": "shipment_id", "type": "int", "nullable": false},
+    {"name": "order_id", "type": "int", "nullable": false},
+    {"name": "carrier", "type": "string", "nullable": true},
+    {"name": "tracking_number", "type": "string", "nullable": true},
+    {"name": "shipped_at", "type": "timestamp", "nullable": true},
+    {"name": "delivered_at", "type": "timestamp", "nullable": true},
+    {"name": "status", "type": "string", "nullable": false}
+  ]
+}

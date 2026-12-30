@@ -1,0 +1,15 @@
+{
+  "entity": "customers",
+  "version": "1.0.0",
+  "primary_key": ["customer_id"],
+  "columns": [
+    {"name": "customer_id", "type": "int", "nullable": false},
+    {"name": "first_name", "type": "string", "nullable": true, "pii": true},
+    {"name": "last_name", "type": "string", "nullable": true, "pii": true},
+    {"name": "email", "type": "string", "nullable": true, "pii": true},
+    {"name": "signup_date", "type": "timestamp", "nullable": true},
+    {"name": "region", "type": "string", "nullable": true},
+    {"name": "customer_tier", "type": "string", "nullable": false, "enum": ["Bronze", "Silver", "Gold", "Platinum"]},
+    {"name": "updated_at", "type": "timestamp", "nullable": true}
+  ]
+}

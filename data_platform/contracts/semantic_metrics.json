@@ -1,0 +1,27 @@
+{
+  "version": "1.0.0",
+  "vip_tier_mapping": {
+    "canonical_vip_tiers": ["Platinum"],
+    "legacy_aliases": {
+      "VIP": "Platinum"
+    }
+  },
+  "metrics": [
+    {"name": "total_revenue", "category": "derived_fact", "source": "silver.fact_orders", "time_column": "order_date", "sql": "SUM(total_amount)", "unit": "USD"},
+    {"name": "orders_count", "category": "derived_fact", "source": "silver.fact_orders", "time_column": "order_date", "sql": "COUNT(order_id)", "unit": "count"},
+    {"name": "avg_order_value", "category": "derived_fact", "source": "silver.fact_orders", "time_column": "order_date", "sql": "AVG(total_amount)", "unit": "USD"},
+    {"name": "order_cancellation_rate", "category": "derived_fact", "source": "silver.fact_orders", "time_column": "order_date", "sql": "100.0 * COUNT(CASE WHEN status = 'cancelled' THEN 1 END) / NULLIF(COUNT(order_id), 0)", "unit": "percent"},
+    {"name": "payment_failure_rate", "category": "derived_fact", "source": "silver.fact_orders", "time_column": "order_date", "sql": "100.0 * COUNT(CASE WHEN payment_status = 'failed' THEN 1 END) / NULLIF(COUNT(order_id), 0)", "unit": "percent"},
+    {"name": "avg_basket_size_units", "category": "derived_fact", "source": "silver.fact_order_items", "time_column": "order_date", "sql": "CAST(SUM(quantity) AS DOUBLE) / NULLIF(COUNT(DISTINCT order_id), 0)", "unit": "units"},
+    {"name": "low_stock_sku_count", "category": "derived_fact", "source": "silver.snap_inventory", "time_column": "snapshot_date", "sql": "COUNT(DISTINCT CASE WHEN stock_qty <= reorder_level THEN sku END)", "unit": "count"},
+    {"name": "active_catalog_avg_price", "category": "derived_fact", "source": "silver.dim_products_scd2", "time_column": "valid_from_ts", "sql": "AVG(price)", "unit": "USD"},
+    {"name": "vip_customer_share_pct", "category": "derived_fact", "source": "silver.dim_customers_scd2", "time_column": "valid_from_ts", "sql": "100.0 * COUNT(CASE WHEN customer_tier = 'Platinum' THEN 1 END) / NULLIF(COUNT(customer_id), 0)", "unit": "percent"},
+    {"name": "return_approval_turnaround_hours", "category": "derived_fact", "source": "silver.fact_returns", "time_column": "created_at", "sql": "AVG(hours_between(created_at, approved_at))", "unit": "hours"},
+    {"name": "refund_resolution_time_days", "category": "derived_fact", "source": "silver.fact_refunds", "time_column": "created_at", "sql": "AVG(days_between(created_at, resolved_at))", "unit": "days"},
+    {"name": "avg_transit_time_days", "category": "derived_fact", "source": "silver.fact_shipments", "time_column": "shipped_at", "sql": "AVG(days_between(shipped_at, delivered_at))", "unit": "days"},
+    {"name": "net_revenue_after_refunds", "category": "cross_table_metric", "tables": ["silver.fact_orders", "silver.fact_refunds", "silver.dim_date"], "unit": "USD"},
+    {"name": "rolling_7d_return_rate_spike", "category": "cross_table_metric", "tables": ["silver.fact_orders", "silver.fact_returns", "silver.dim_date"], "unit": "pct_points"},
+    {"name": "top_10_velocity_sku_stockout_exposure", "category": "cross_table_metric", "tables": ["silver.fact_order_items", "silver.fact_orders", "silver.snap_inventory", "silver.dim_products_scd2"], "unit": "USD"},
+    {"name": "vip_post_delivery_refund_cycle_hours", "category": "cross_table_metric", "tables": ["silver.dim_customers_scd2", "silver.fact_orders", "silver.fact_shipments", "silver.fact_returns", "silver.fact_refunds"], "unit": "hours"}
+  ]
+}

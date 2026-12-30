@@ -1,0 +1,38 @@
+{
+  "cloud": "databricks",
+  "env": "dev",
+  "catalog_name": "ecommerce_ops_dev",
+  "catalog_type": "unity_catalog_iceberg",
+  "s3_bucket": "ecommerce-ops-lakehouse-dbx-dev",
+  "s3_warehouse_uri": "s3://ecommerce-ops-lakehouse-dbx-dev/warehouse",
+  "s3_landing_uri": "s3://ecommerce-ops-lakehouse-dbx-dev/landing",
+  "s3_checkpoint_uri": "s3://ecommerce-ops-lakehouse-dbx-dev/checkpoints/part_b_databricks",
+  "s3_quarantine_uri": "s3://ecommerce-ops-lakehouse-dbx-dev/quarantine",
+  "secret_scope": "ecommerce-ops-dev",
+  "streaming": {
+    "broker_type": "kafka",
+    "bootstrap_servers_secret": "kafka-bootstrap-servers",
+    "sasl_secret_key": "kafka-sasl-jaas",
+    "topics": {
+      "orders": "ecommerce.orders.v1",
+      "order_items": "ecommerce.order_items.v1",
+      "shipments": "ecommerce.shipments.v1",
+      "inventory": "ecommerce.inventory.v1"
+    }
+  },
+  "triggers": {
+    "orders": "15 seconds",
+    "order_items": "15 seconds",
+    "shipments": "5 minutes",
+    "inventory": "15 minutes"
+  },
+  "iceberg": {
+    "format_version": 2,
+    "silver_write_mode": "merge-on-read",
+    "gold_write_mode": "copy-on-write",
+    "target_file_size_silver_bytes": 134217728,
+    "target_file_size_gold_bytes": 268435456,
+    "snapshot_retention_days": 7,
+    "orphan_min_age_days": 3
+  }
+}

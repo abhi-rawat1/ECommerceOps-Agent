@@ -1,0 +1,22 @@
+{
+  "name": "snowflake-ecommerce-streaming-connector",
+  "config": {
+    "connector.class": "com.snowflake.kafka.connector.SnowflakeSinkConnector",
+    "tasks.max": "4",
+    "topics": "ecommerce.orders.v1,ecommerce.order_items.v1,ecommerce.shipments.v1,ecommerce.inventory.v1",
+    "snowflake.topic2table.map": "ecommerce.orders.v1:RAW_ORDERS,ecommerce.order_items.v1:RAW_ORDER_ITEMS,ecommerce.shipments.v1:RAW_SHIPMENTS,ecommerce.inventory.v1:RAW_INVENTORY",
+    "snowflake.ingestion.method": "SNOWPIPE_STREAMING",
+    "snowflake.enable.schematization": "true",
+    "snowflake.database.name": "ECOMMERCE_OPS_DEV",
+    "snowflake.schema.name": "BRONZE",
+    "buffer.flush.time": "10",
+    "buffer.count.records": "10000",
+    "buffer.size.bytes": "20000000",
+    "errors.tolerance": "all",
+    "errors.deadletterqueue.topic.name": "ecommerce.dlq.v1",
+    "errors.deadletterqueue.context.headers.enable": "true",
+    "key.converter": "org.apache.kafka.connect.storage.StringConverter",
+    "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter.schemas.enable": "false"
+  }
+}
