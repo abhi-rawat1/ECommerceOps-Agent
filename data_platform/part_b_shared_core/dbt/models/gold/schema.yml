@@ -1,0 +1,39 @@
+version: 2
+
+sources:
+  - name: silver
+    schema: silver
+    tables:
+      - name: dim_customers_scd2
+      - name: dim_products_scd2
+      - name: dim_date
+      - name: fact_orders
+      - name: fact_order_items
+      - name: fact_shipments
+      - name: snap_inventory
+      - name: fact_returns
+      - name: fact_refunds
+
+models:
+  - name: obt_order_360
+    description: "One Big Table joining order, SCD2 customer tier at order time, line-item rollups, shipment, return, and refund status."
+    columns:
+      - name: order_id
+        tests: [unique, not_null]
+  - name: obt_customer_360
+    description: "PII-masked Customer 360 profile for support agents."
+    columns:
+      - name: customer_id
+        tests: [unique, not_null]
+  - name: obt_inventory_risk
+    description: "Daily warehouse inventory snapshot with 7-day sales velocity and stockout exposure."
+  - name: mart_daily_support_metrics
+    description: "Canonical daily operational KPI mart."
+    columns:
+      - name: metric_id
+        tests: [unique, not_null]
+  - name: meta_freshness_status
+    description: "Live watermark and SLA tracking table for agentic responses."
+    columns:
+      - name: table_name
+        tests: [unique, not_null]

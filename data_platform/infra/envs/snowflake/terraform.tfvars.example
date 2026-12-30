@@ -1,0 +1,7 @@
+env                          = "dev"
+aws_region                   = "us-east-1"
+bucket_name                  = "ecommerce-ops-lakehouse-sf-dev"
+database_name                = "ECOMMERCE_OPS_DEV"
+snowflake_account            = "xy12345.us-east-1"
+snowflake_user               = "TERRAFORM_SVC"
+snowflake_aws_principal_arns = ["arn:aws:iam::123456789012:user/snowflake-external-vol"]

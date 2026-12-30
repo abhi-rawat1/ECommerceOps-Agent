@@ -1,0 +1,85 @@
+{
+  "version": "1.0.0",
+  "rules": [
+    {
+      "id": "orders_pk_not_null",
+      "table": "silver.fact_orders",
+      "severity": "critical",
+      "action": "quarantine",
+      "expression": "order_id IS NOT NULL AND customer_id IS NOT NULL",
+      "description": "Every order must carry valid order_id and customer_id"
+    },
+    {
+      "id": "orders_total_non_negative",
+      "table": "silver.fact_orders",
+      "severity": "critical",
+      "action": "quarantine",
+      "expression": "total_amount >= 0",
+      "description": "Order total must be non-negative"
+    },
+    {
+      "id": "orders_status_valid_enum",
+      "table": "silver.fact_orders",
+      "severity": "warning",
+      "action": "tag_and_alert",
+      "expression": "status IN ('pending', 'processing', 'shipped', 'delivered', 'cancelled', 'returned')",
+      "description": "Canonical order lifecycle status check"
+    },
+    {
+      "id": "order_items_qty_positive",
+      "table": "silver.fact_order_items",
+      "severity": "critical",
+      "action": "quarantine",
+      "expression": "order_item_id IS NOT NULL AND order_id IS NOT NULL AND quantity > 0 AND unit_price >= 0",
+      "description": "Line items must have positive quantity and non-negative unit price"
+    },
+    {
+      "id": "order_total_matches_items_sum",
+      "table": "gold.obt_order_360",
+      "severity": "warning",
+      "action": "tag_and_alert",
+      "expression": "ABS(total_amount - COALESCE(items_gross_amount, 0)) <= 0.05",
+      "description": "Reconciles order total_amount against sum(quantity * unit_price); catches generator/upstream drift"
+    },
+    {
+      "id": "customers_tier_canonical",
+      "table": "silver.dim_customers_scd2",
+      "severity": "critical",
+      "action": "quarantine",
+      "expression": "customer_id IS NOT NULL AND customer_tier IN ('Bronze', 'Silver', 'Gold', 'Platinum')",
+      "description": "Normalizes customer_tier (resolves legacy 'VIP' vs 'Platinum' drift)"
+    },
+    {
+      "id": "shipments_timestamps_coherent",
+      "table": "silver.fact_shipments",
+      "severity": "warning",
+      "action": "tag_and_alert",
+      "expression": "delivered_at IS NULL OR shipped_at IS NULL OR delivered_at >= shipped_at",
+      "description": "Delivery timestamp must not precede shipment timestamp"
+    },
+    {
+      "id": "inventory_stock_non_negative",
+      "table": "silver.snap_inventory",
+      "severity": "critical",
+      "action": "quarantine",
+      "expression": "inventory_id IS NOT NULL AND stock_qty >= 0 AND reorder_level >= 0",
+      "description": "Warehouse stock and reorder thresholds must be non-negative"
+    },
+    {
+      "id": "returns_pk_valid",
+      "table": "silver.fact_returns",
+      "severity": "critical",
+      "action": "quarantine",
+      "expression": "return_id IS NOT NULL AND order_id IS NOT NULL",
+      "description": "Return record must reference an order"
+    },
+    {
+      "id": "refunds_amount_valid",
+      "table": "silver.fact_refunds",
+      "severity": "critical",
+      "action": "quarantine",
+      "expression": "refund_id IS NOT NULL AND order_id IS NOT NULL AND refund_amount >= 0",
+      "description": "Refund amount must be non-negative"
+    }
+  ]
+}

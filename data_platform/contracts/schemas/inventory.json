@@ -1,0 +1,15 @@
+{
+  "entity": "inventory",
+  "version": "1.0.0",
+  "primary_key": ["inventory_id", "updated_at"],
+  "columns": [
+    {"name": "inventory_id", "type": "int", "nullable": false},
+    {"name": "product_id", "type": "int", "nullable": false},
+    {"name": "sku", "type": "string", "nullable": false},
+    {"name": "stock_qty", "type": "int", "nullable": false},
+    {"name": "reorder_level", "type": "int", "nullable": false},
+    {"name": "warehouse", "type": "string", "nullable": false},
+    {"name": "snapshot_date", "type": "date", "nullable": false},
+    {"name": "updated_at", "type": "timestamp", "nullable": false}
+  ]
+}

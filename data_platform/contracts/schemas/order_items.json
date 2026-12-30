@@ -1,0 +1,16 @@
+{
+  "entity": "order_items",
+  "version": "1.0.0",
+  "primary_key": ["order_item_id"],
+  "event_key": ["event_id"],
+  "columns": [
+    {"name": "event_id", "type": "string", "nullable": false},
+    {"name": "order_item_id", "type": "int", "nullable": false},
+    {"name": "order_id", "type": "int", "nullable": false},
+    {"name": "order_date", "type": "timestamp", "nullable": false},
+    {"name": "product_id", "type": "int", "nullable": false},
+    {"name": "sku", "type": "string", "nullable": false},
+    {"name": "quantity", "type": "int", "nullable": false},
+    {"name": "unit_price", "type": "decimal(12,2)", "nullable": false}
+  ]
+}

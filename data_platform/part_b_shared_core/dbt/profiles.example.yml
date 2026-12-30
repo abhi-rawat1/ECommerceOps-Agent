@@ -1,0 +1,32 @@
+ecommerce_lakehouse:
+  target: "{{ env_var('DBT_TARGET', 'athena_aws') }}"
+  outputs:
+    athena_aws:
+      type: athena
+      s3_staging_dir: "{{ env_var('ATHENA_STAGING_DIR') }}"
+      s3_data_dir: "{{ env_var('AWS_S3_WAREHOUSE_URI') }}/gold"
+      region_name: "{{ env_var('AWS_REGION', 'us-east-1') }}"
+      database: awsdatacatalog
+      schema: gold
+      work_group: "{{ env_var('ATHENA_WORKGROUP', 'ecommerce_ops_dev') }}"
+      threads: 4
+
+    databricks_uc:
+      type: databricks
+      catalog: "{{ env_var('DATABRICKS_CATALOG', 'ecommerce_ops_dev') }}"
+      schema: gold
+      host: "{{ env_var('DATABRICKS_HOST') }}"
+      http_path: "{{ env_var('DATABRICKS_HTTP_PATH') }}"
+      token: "{{ env_var('DATABRICKS_TOKEN') }}"
+      threads: 4
+
+    snowflake_iceberg:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_PATH') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'ECOMMERCE_TRANSFORM_ROLE') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'ECOMMERCE_TRANSFORM_WH') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'ECOMMERCE_OPS_DEV') }}"
+      schema: GOLD
+      threads: 4

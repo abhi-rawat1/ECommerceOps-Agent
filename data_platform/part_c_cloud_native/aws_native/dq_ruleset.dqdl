@@ -1,0 +1,9 @@
+Rules = [
+    IsComplete "order_id",
+    IsComplete "customer_id",
+    IsUnique "order_id",
+    ColumnValues "total_amount" >= 0,
+    ColumnValues "status" in ["pending", "processing", "shipped", "delivered", "cancelled", "returned"],
+    Completeness "order_date" >= 0.999,
+    RowCount > 0
+]

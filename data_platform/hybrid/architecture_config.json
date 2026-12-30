@@ -1,0 +1,15 @@
+{
+  "approach": "hybrid_80_20",
+  "principle": "Native where cloud ergonomics differ (ingestion/streaming/maintenance); shared where business semantics must never drift (contracts, DQ specs, Gold dbt marts).",
+  "layers": {
+    "contracts_and_metrics": "shared (data_platform/contracts/)",
+    "bronze_and_silver_ingest": {
+      "aws": "native (part_c_cloud_native/aws_native: MSK/Kinesis + Flink SQL + Glue 5.0 Iceberg v2)",
+      "databricks": "native (part_c_cloud_native/databricks_native: Kafka + Auto Loader + Lakeflow DLT)",
+      "snowflake": "native (part_c_cloud_native/snowflake_native: Kafka Snowpipe Streaming + Snowpipe + Dynamic Tables)"
+    },
+    "silver_conformance": "thin SQL views normalizing column names/SCD2 bounds (valid_from_ts, valid_to_ts, is_current)",
+    "gold_marts_and_tests": "shared (part_b_shared_core/dbt/ with target=athena_aws | databricks_uc | snowflake_iceberg)",
+    "serving_layer": "shared pluggable QueryBackend (data_platform/serving/)"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "entity": "products",
+  "version": "1.0.0",
+  "primary_key": ["product_id"],
+  "columns": [
+    {"name": "product_id", "type": "int", "nullable": false},
+    {"name": "sku", "type": "string", "nullable": false},
+    {"name": "product_name", "type": "string", "nullable": false},
+    {"name": "category", "type": "string", "nullable": true},
+    {"name": "price", "type": "decimal(12,2)", "nullable": false},
+    {"name": "updated_at", "type": "timestamp", "nullable": true}
+  ]
+}

@@ -1,0 +1,6 @@
+env                           = "dev"
+aws_region                    = "us-east-1"
+bucket_name                   = "ecommerce-ops-lakehouse-dbx-dev"
+catalog_name                  = "ecommerce_ops_dev"
+databricks_host               = "https://dbc-example.cloud.databricks.com"
+databricks_aws_principal_arns = ["arn:aws:iam::414351767826:role/unity-catalog-prod-UCMasterRole-EXAMPLE"]
