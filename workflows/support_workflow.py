@@ -7,11 +7,13 @@ from langgraph.graph import END, StateGraph
 
 from core.guardrails import detect_support_intent
 from core.tracing import (
+    collect_request_trace,
     flush_langfuse,
     get_langfuse_langchain_handler,
     langfuse_workflow_trace,
     langfuse_observation,
     mask_sensitive_text,
+    safe_result_preview,
     trace_request_step,
 )
 from services.approval_service import create_approval_request
@@ -201,14 +203,21 @@ def _intent_node(state: SupportWorkflowState) -> SupportWorkflowState:
 def _route_node(state: SupportWorkflowState) -> str:
     intent = state.get("intent", "unknown")
     if state.get("missing_fields"):
-        return "awaiting_follow_up"
-    if intent == "metric_query":
-        return "metric_query"
-    if intent in _ACTION_TYPES:
-        return "lifecycle_action"
-    if intent in {"refund_status", "general_query", "lookup_order", "lookup_customer_orders", "inventory_check"}:
-        return "read_query"
-    return "clarification"
+        route = "awaiting_follow_up"
+    elif intent == "metric_query":
+        route = "metric_query"
+    elif intent in _ACTION_TYPES:
+        route = "lifecycle_action"
+    elif intent in {"refund_status", "general_query", "lookup_order", "lookup_customer_orders", "inventory_check"}:
+        route = "read_query"
+    else:
+        route = "clarification"
+    trace_request_step("workflow_route_selected", state["request_id"], {
+        "intent": intent,
+        "route": route,
+        "missing_fields": state.get("missing_fields") or [],
+    })
+    return route
 
 
 def _read_query_node(state: SupportWorkflowState) -> SupportWorkflowState:
@@ -224,8 +233,12 @@ def _read_query_node(state: SupportWorkflowState) -> SupportWorkflowState:
         request_id=request_id,
     )
     trace_request_step("final_response", request_id, {
+        "intent": state.get("intent"),
+        "status": query_result.get("status"),
+        "answer": query_result.get("answer"),
         "sql": query_result.get("sql"),
         "row_count": len(query_result.get("rows", [])),
+        "result_columns": sorted({key for row in query_result.get("rows", []) for key in row}),
         "presentation": query_result.get("presentation"),
     })
     return {
@@ -348,6 +361,12 @@ def _metric_query_node(state: SupportWorkflowState) -> SupportWorkflowState:
         }
 
     rows = metric_output.get("rows", [])
+    trace_request_step("sql_execution_completed", state["request_id"], {
+        "sql": metric_output.get("sql"),
+        "row_count": len(rows),
+        "result_columns": sorted({key for row in rows for key in row}),
+        "result_preview": safe_result_preview(rows),
+    })
     presentation = None
     if rows:
         columns = set().union(*(row.keys() for row in rows))
@@ -416,13 +435,31 @@ def _lifecycle_action_node(state: SupportWorkflowState) -> SupportWorkflowState:
         metadata={"intent": intent},
     ) as lifecycle_span:
         if intent == "initiate_refund":
-            result = process_refund(order_id, reason, "support-agent")
+            result = process_refund(
+                order_id, reason, "support-agent", request_id=state["request_id"]
+            )
         else:
-            result = process_cancel_or_return(order_id, intent, reason, "support-agent", customer_id=customer_id)
+            result = process_cancel_or_return(
+                order_id,
+                intent,
+                reason,
+                "support-agent",
+                customer_id=customer_id,
+                request_id=state["request_id"],
+            )
     if lifecycle_span is not None:
         lifecycle_span.update(output={"status": result["status"], "approval_request": result.get("approval_request")})
 
-    trace_request_step("lifecycle_action_evaluated", state["request_id"], {"intent": intent, "order_id": order_id, "status": result["status"]})
+    approval = result.get("approval_request") or {}
+    trace_request_step("lifecycle_action_evaluated", state["request_id"], {
+        "intent": intent,
+        "order_id": order_id or None,
+        "status": result["status"],
+        "answer": result.get("answer"),
+        "approval_requested": bool(approval),
+        "approval_action_type": approval.get("action_type"),
+        "approval_status": approval.get("status"),
+    })
     return {
         **state,
         "status": result["status"],
@@ -551,10 +588,16 @@ def resume_support_request(
         "conversation_context": conversation_context,
     }
 
-    trace_request_step("follow_up_received", request_id, {"follow_up_answer": follow_up_answer})
-    thread_config = {"configurable": {"thread_id": conversation_id}}
-    final_state = _support_workflow.invoke(state, thread_config)
-    trace_request_step("workflow_resumed", request_id, {"status": final_state["status"], "intent": intent})
+    with collect_request_trace(request_id) as trace_events:
+        trace_request_step("follow_up_received", request_id, {"follow_up_answer": follow_up_answer})
+        trace_request_step("llm_intent_detected", request_id, decision.model_dump())
+        thread_config = {"configurable": {"thread_id": conversation_id}}
+        final_state = _support_workflow.invoke(state, thread_config)
+        trace_request_step("workflow_resumed", request_id, {
+            "status": final_state["status"],
+            "intent": intent,
+            "answer": final_state.get("answer"),
+        })
 
     if root_span is not None:
         root_span.update(
@@ -578,6 +621,16 @@ def resume_support_request(
         }
 
     if user_id:
+        from services.evaluation_evidence_store import save_request_evidence
+
+        save_request_evidence(
+            request_id=request_id,
+            user_id=user_id,
+            conversation_id=conversation_id,
+            user_message=combined_message,
+            final_state=final_state,
+            trace=trace_events,
+        )
         save_conversation_turn(
             conversation_id,
             user_id,
@@ -604,10 +657,35 @@ def resume_support_request(
             final_state["status"],
             _persisted_workflow_state(final_state),
         )
+        if final_state["status"] in {"blocked", "error"}:
+            try:
+                from services.feedback_service import submit_feedback
+
+                submit_feedback(
+                    user_id=user_id,
+                    conversation_id=conversation_id,
+                    request_id=request_id,
+                    trace_id=request_id,
+                    rating=-1,
+                    category="technical_error",
+                    comment=final_state.get("answer"),
+                    intent=final_state.get("intent"),
+                    reported_stages=["sql_execution" if final_state.get("sql") else "sql_generation"],
+                    technical_error={
+                        "status": final_state["status"],
+                        "answer": final_state.get("answer"),
+                        "sql": final_state.get("sql"),
+                    },
+                    idempotency_key=f"technical-{request_id}",
+                )
+            except Exception:
+                pass
 
     return {
         "conversation_id": conversation_id,
         "response": {
+            "request_id": request_id,
+            "trace_id": request_id,
             "status": final_state["status"],
             "intent": final_state.get("intent"),
             "confidence": final_state.get("confidence"),
@@ -619,7 +697,7 @@ def resume_support_request(
             "sql": final_state.get("sql"),
             "pending_state": pending_state_output,
         },
-        "trace": [{"event": "workflow_resumed", "request_id": request_id, "payload": {"status": final_state["status"]}}],
+        "trace": trace_events,
     }
 
 
@@ -654,36 +732,50 @@ def process_support_request(
         "recent_turns": recent_turns,
         "conversation_context": _format_conversation_context(recent_turns, memories),
     }
-    trace_request_step(
-        "workflow_started",
-        request_id,
-        {"user_id": user_id, "session_id": session_id, "user_message": user_message},
-    )
-
-    thread_config = {"configurable": {"thread_id": conversation_id}}
-    with langfuse_workflow_trace(
-        name="support-workflow-turn",
-        input_payload={"user_message": user_message},
-        request_id=request_id,
-        user_id=user_id,
-        session_id=session_id,
-    ) as root_span:
-        final_state = _support_workflow.invoke(initial_state, thread_config)
-        trace_request_step("workflow_completed", request_id, {"status": final_state["status"]})
-        if root_span is not None:
-            root_span.update(
-                input={"user_message": user_message},
-                output={"status": final_state["status"], "answer": final_state.get("answer")},
-                metadata={
-                    "intent": final_state.get("intent"),
-                    "confidence": final_state.get("confidence"),
-                    "request_id": request_id,
-                },
-            )
+    with collect_request_trace(request_id) as trace_events:
+        trace_request_step(
+            "workflow_started",
+            request_id,
+            {"user_id": user_id, "session_id": session_id, "user_message": user_message},
+        )
+        thread_config = {"configurable": {"thread_id": conversation_id}}
+        with langfuse_workflow_trace(
+            name="support-workflow-turn",
+            input_payload={"user_message": user_message},
+            request_id=request_id,
+            user_id=user_id,
+            session_id=session_id,
+        ) as root_span:
+            final_state = _support_workflow.invoke(initial_state, thread_config)
+            trace_request_step("workflow_completed", request_id, {
+                "status": final_state["status"],
+                "intent": final_state.get("intent"),
+                "answer": final_state.get("answer"),
+            })
+            if root_span is not None:
+                root_span.update(
+                    input={"user_message": user_message},
+                    output={"status": final_state["status"], "answer": final_state.get("answer")},
+                    metadata={
+                        "intent": final_state.get("intent"),
+                        "confidence": final_state.get("confidence"),
+                        "request_id": request_id,
+                    },
+                )
 
     flush_langfuse()
 
     if user_id:
+        from services.evaluation_evidence_store import save_request_evidence
+
+        save_request_evidence(
+            request_id=request_id,
+            user_id=user_id,
+            conversation_id=conversation_id,
+            user_message=user_message,
+            final_state=final_state,
+            trace=trace_events,
+        )
         save_conversation_turn(
             conversation_id,
             user_id,
@@ -710,10 +802,35 @@ def process_support_request(
             final_state["status"],
             _persisted_workflow_state(final_state),
         )
+        if final_state["status"] in {"blocked", "error"}:
+            try:
+                from services.feedback_service import submit_feedback
+
+                submit_feedback(
+                    user_id=user_id,
+                    conversation_id=conversation_id,
+                    request_id=request_id,
+                    trace_id=request_id,
+                    rating=-1,
+                    category="technical_error",
+                    comment=final_state.get("answer"),
+                    intent=final_state.get("intent"),
+                    reported_stages=["sql_execution" if final_state.get("sql") else "sql_generation"],
+                    technical_error={
+                        "status": final_state["status"],
+                        "answer": final_state.get("answer"),
+                        "sql": final_state.get("sql"),
+                    },
+                    idempotency_key=f"technical-{request_id}",
+                )
+            except Exception:
+                pass
 
     return {
         "conversation_id": conversation_id,
         "response": {
+            "request_id": request_id,
+            "trace_id": request_id,
             "status": final_state["status"],
             "intent": final_state.get("intent"),
             "confidence": final_state.get("confidence"),
@@ -733,7 +850,5 @@ def process_support_request(
                 "conversation_id": conversation_id,
             } if final_state["status"] == "awaiting_follow_up" else None,
         },
-        "trace": [
-            {"event": "workflow_completed", "request_id": request_id, "payload": {"status": final_state["status"]}},
-        ],
+        "trace": trace_events,
     }

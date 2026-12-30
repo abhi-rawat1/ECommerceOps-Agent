@@ -48,6 +48,13 @@ class Settings:
     app_version: str = os.getenv("APP_VERSION", "0.1.0")
     langgraph_checkpoint_store: str = os.getenv("LANGGRAPH_CHECKPOINT_STORE", "memory")
     llm_timeout_seconds: int = int(os.getenv("LLM_TIMEOUT_SECONDS", "60"))
+    judge_model_name: str = os.getenv("JUDGE_MODEL_NAME", "gpt-4o")
+    embedding_model_name: str = os.getenv("EMBEDDING_MODEL_NAME", "text-embedding-3-small")
+    golden_example_min_similarity: float = float(os.getenv("GOLDEN_EXAMPLE_MIN_SIMILARITY", "0.75"))
+    judge_confidence_threshold: float = float(os.getenv("JUDGE_CONFIDENCE_THRESHOLD", "0.9"))
+    high_impact_positive_sample_rate: float = float(
+        os.getenv("FEEDBACK_HIGH_IMPACT_POSITIVE_SAMPLE_RATE", "0.10")
+    )
 
 
 settings = Settings()

@@ -100,6 +100,7 @@ The detailed component and request flow is documented in [docs/architecture.md](
 - Role-based API authorization
 - Human approval for sensitive actions
 - Audit event and trace recording
+- User response feedback, evaluator review queue, and operations-manager-approved golden examples
 
 ### Interfaces
 
@@ -209,7 +210,17 @@ Configure `.env`, create the PostgreSQL schema, and load demonstration data:
 
 ```bash
 python -m scripts.load_ecommerce_data
+python -m scripts.seed_feedback_examples
 ```
+
+The feedback tables use PostgreSQL `pgvector`; install a pgvector-enabled PostgreSQL server
+before applying migrations. Set `JUDGE_MODEL_NAME` for the separate evaluator model and
+`EMBEDDING_MODEL_NAME` to a model that returns 1536-dimensional vectors. Run the durable judge
+worker separately with `python -m scripts.run_feedback_evaluator --loop`. Feedback is retained
+for 90 days; automated deletion is not enabled yet. Golden examples are task-filtered and only
+review-approved records are retrieved.
+See [the feedback-loop reference](docs/feedback-loop.md) for rating values, category/intent/stage
+meaning, promotion behavior, judge scope, and retention.
 
 Start the API:
 

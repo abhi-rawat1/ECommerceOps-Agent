@@ -226,3 +226,237 @@ def test_general_intent_with_valid_catalog_metric_is_promoted():
     validated = _validate_metric_intent_decision(decision)
     assert validated.intent == "metric_query"
     assert validated.metric_name == "refund_resolution_time_days"
+
+
+def test_feedback_loop_task_types_are_exact():
+    from services.golden_example_store import TASK_TYPES
+
+    assert TASK_TYPES == {
+        "intent_detection",
+        "sql_generation",
+        "sql_execution",
+        "presentation_selection",
+    }
+
+
+def test_golden_seed_ids_are_stable_and_task_scoped():
+    from scripts.seed_feedback_examples import _example_id
+
+    assert _example_id("intent_detection", "same question") == _example_id("intent_detection", "same question")
+    assert _example_id("intent_detection", "same question") != _example_id("sql_generation", "same question")
+
+
+def test_database_loader_separates_schema_ddl_from_sample_rows():
+    from scripts.load_ecommerce_data import schema_ddl_only
+
+    ddl = schema_ddl_only(
+        "CREATE TABLE ecommerce.customers (customer_id integer);\n"
+        "INSERT INTO ecommerce.customers VALUES (1);"
+    )
+    assert "CREATE TABLE" in ddl
+    assert "INSERT INTO" not in ddl
+
+
+def test_feedback_rating_validation():
+    from services.feedback_service import submit_feedback
+
+    try:
+        submit_feedback(
+            user_id="test-user",
+            conversation_id=None,
+            request_id="test-request",
+            trace_id=None,
+            rating=2,
+        )
+    except ValueError as exc:
+        assert "rating" in str(exc)
+    else:
+        raise AssertionError("rating=2 should be rejected")
+
+
+def test_feedback_api_keeps_corrections_for_admin_review_only():
+    from api import FeedbackRequest
+
+    payload = FeedbackRequest(
+        request_id="req-1",
+        rating=-1,
+        category="wrong_sql",
+        failed_stages=["sql_generation", "sql_execution"],
+    )
+    assert payload.rating == -1
+    assert payload.failed_stages == ["sql_generation", "sql_execution"]
+
+
+def test_feedback_review_accepts_admin_authored_correction():
+    from api import FeedbackReviewRequest
+
+    payload = FeedbackReviewRequest(
+        reviewer_status="approved",
+        reviewer_decision="promote",
+        correction={"correct_intent": "lookup_order", "correct_sql": "SELECT 1"},
+    )
+    assert payload.correction.correct_intent == "lookup_order"
+    assert payload.correction.correct_sql == "SELECT 1"
+
+
+def test_feedback_review_supports_approval_without_promotion():
+    from api import FeedbackReviewRequest
+
+    payload = FeedbackReviewRequest(
+        reviewer_status="approved",
+        reviewer_decision="approve",
+    )
+    assert payload.reviewer_decision == "approve"
+
+
+def test_request_trace_collects_only_matching_events(monkeypatch):
+    from core import tracing
+
+    monkeypatch.setattr(
+        tracing,
+        "write_audit_event",
+        lambda name, payload, request_id=None: {
+            "event_type": name,
+            "request_id": request_id,
+            "payload": payload,
+        },
+    )
+    with tracing.collect_request_trace("trace-1") as events:
+        tracing.trace_request_step("sql_execution_completed", "trace-1", {"sql": "SELECT 1"})
+        tracing.trace_request_step("other_request_event", "trace-2", {"sql": "SELECT 2"})
+    assert [event["request_id"] for event in events] == ["trace-1"]
+    assert events[0]["payload"]["sql"] == "SELECT 1"
+
+
+def test_safe_result_preview_is_bounded_and_excludes_sensitive_columns():
+    from core.tracing import safe_result_preview
+
+    rows = [
+        {"order_id": 1, "status": "shipped", "email": "customer@example.com"},
+        {"order_id": 2, "status": "processing"},
+    ]
+    preview = safe_result_preview(rows, limit=1)
+    assert len(preview) == 1
+    assert preview[0] == {"order_id": 1, "status": "shipped"}
+
+
+def test_judge_receives_trace_sql_and_lifecycle_evidence(monkeypatch):
+    import json
+    from scripts import run_feedback_evaluator
+
+    class FakeJudge:
+        def with_structured_output(self, *_args, **_kwargs):
+            return self
+
+        def invoke(self, messages):
+            payload = json.loads(messages[1][1])
+            assert payload["response_evidence"]["trace"][0]["payload"]["sql"] == "SELECT status FROM orders"
+            assert "Lifecycle policy implemented by the workflow" in messages[0][1]
+            return run_feedback_evaluator.JudgeDecision(verdict="pass", confidence=0.95)
+
+    monkeypatch.setattr(run_feedback_evaluator, "ChatOpenAI", lambda **_kwargs: FakeJudge())
+    monkeypatch.setattr(run_feedback_evaluator, "retrieve_golden_examples", lambda *_args, **_kwargs: [])
+    job = {
+        "request_id": "request-1",
+        "response_evidence": {
+            "user_message": "Cancel order 47",
+            "original_message": "Cancel order 47",
+            "intent": "cancel_order",
+            "status": "awaiting_human_approval",
+            "answer": "Order 47 has shipped. Approval is required before cancellation.",
+            "trace": [{
+                "event_type": "lifecycle_sql_executed",
+                "payload": {
+                    "sql": "SELECT status FROM orders",
+                    "result_preview": [{"status": "shipped"}],
+                },
+            }],
+        },
+    }
+
+    decision = run_feedback_evaluator.evaluate(job)
+    assert decision.verdict == "pass"
+    assert job["similar_golden_examples"]["sql_execution"] == []
+
+
+def test_feedback_api_rejects_non_workflow_category():
+    from pydantic import ValidationError
+    from api import FeedbackRequest
+
+    with pytest.raises(ValidationError):
+        FeedbackRequest(request_id="req-1", rating=-1, category="sql")
+
+
+def test_judge_returns_multiple_stages():
+    from scripts.run_feedback_evaluator import JudgeDecision
+
+    decision = JudgeDecision(
+        verdict="fail",
+        confidence=0.9,
+        failed_stages=["sql_generation", "presentation_selection"],
+        reasons=["Generated query and selected display were both inappropriate."],
+    )
+    assert decision.failed_stages == ["sql_generation", "presentation_selection"]
+
+
+def test_admin_review_escalation_uses_impact_verdict_and_confidence(monkeypatch):
+    from types import SimpleNamespace
+    from scripts import run_feedback_evaluator
+
+    monkeypatch.setattr(
+        run_feedback_evaluator, "settings", SimpleNamespace(judge_confidence_threshold=0.9)
+    )
+    confident_pass = run_feedback_evaluator.JudgeDecision(verdict="pass", confidence=0.9)
+    low_confidence_pass = run_feedback_evaluator.JudgeDecision(verdict="pass", confidence=0.89)
+    failed = run_feedback_evaluator.JudgeDecision(verdict="fail", confidence=0.99)
+    assert not run_feedback_evaluator.needs_admin_review(False, confident_pass)
+    assert run_feedback_evaluator.needs_admin_review(False, low_confidence_pass)
+    assert run_feedback_evaluator.needs_admin_review(False, failed)
+    assert run_feedback_evaluator.needs_admin_review(True, confident_pass)
+
+
+def test_judge_does_not_claim_response_validity_without_server_evidence():
+    from scripts.run_feedback_evaluator import evaluate
+
+    decision = evaluate({"request_id": "request-without-evidence"})
+    assert decision.verdict == "uncertain"
+    assert decision.confidence == 0.0
+
+
+def test_promotion_requires_explicit_promote_decision(monkeypatch):
+    from services import feedback_service
+
+    monkeypatch.setattr(
+        feedback_service,
+        "get_feedback",
+        lambda feedback_id: {"reviewer_status": "approved", "reviewer_decision": "needs_follow_up"},
+    )
+    with pytest.raises(PermissionError, match="explicitly approved"):
+        feedback_service.promote_feedback_examples(
+            "feedback-1",
+            task_types=["intent_detection"],
+            reviewed_by="ops",
+        )
+
+
+def test_feedback_positive_sample_is_deterministic(monkeypatch):
+    from types import SimpleNamespace
+    from services import feedback_service
+
+    monkeypatch.setattr(
+        feedback_service, "settings", SimpleNamespace(high_impact_positive_sample_rate=1.0)
+    )
+    assert feedback_service._sample_high_impact_positive("request-1")
+    assert feedback_service._sample_high_impact_positive("request-1")
+    monkeypatch.setattr(
+        feedback_service, "settings", SimpleNamespace(high_impact_positive_sample_rate=0.0)
+    )
+    assert not feedback_service._sample_high_impact_positive("request-1")
+
+
+def test_high_impact_derivation_covers_lifecycle_and_payment_status():
+    from services.evaluation_evidence_store import is_high_impact_request
+
+    assert is_high_impact_request("Please process this", "initiate_refund")
+    assert is_high_impact_request("What is my payment status?", "general_query")
+    assert not is_high_impact_request("Show recent order history", "lookup_customer_orders")

@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 import sqlglot
+import json
 from sqlglot import exp
 from pydantic import BaseModel, Field
 from langchain_openai import ChatOpenAI
@@ -199,7 +200,20 @@ def detect_support_intent(
                 f"{message}"
             )
 
-        system_prompt = _INTENT_SYSTEM_PROMPT + _semantic_metric_catalog_prompt()
+        few_shot = ""
+        try:
+            from services.golden_example_store import retrieve_golden_examples
+
+            examples = retrieve_golden_examples("intent_detection", message, top_k=3)
+            if examples:
+                few_shot = "\nAPPROVED GOLDEN INTENT EXAMPLES\n" + "\n".join(
+                    f"- Question: {item['input_text']}\n  Golden output: {json.dumps(item['golden_payload'], default=str)}"
+                    for item in examples
+                )
+        except Exception:
+            few_shot = ""
+
+        system_prompt = _INTENT_SYSTEM_PROMPT + _semantic_metric_catalog_prompt() + few_shot
         invoke_kwargs = {"callbacks": [handler]} if handler is not None else None
         with langfuse_observation(
             "intent_detection",

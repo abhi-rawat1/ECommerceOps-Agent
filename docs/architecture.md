@@ -15,6 +15,10 @@
 - **Memory store:** user-scoped short-term conversations and explicit long-term memories with TTL and deletion support.
 - **Semantic metrics:** dbt-style definitions for revenue, returns, inventory risk, and support KPIs.
 - **Tracing:** support audit events and optional Langfuse observability.
+- **Feedback loop:** request-specific ratings, a pgvector golden-example store, a durable judge
+  queue, operations-manager review, and reviewer-controlled promotion.
+- Feedback field semantics and evaluator evidence limits are documented in
+  [feedback-loop.md](./feedback-loop.md).
 
 ## High Level Flow Diagram
 
@@ -67,15 +71,35 @@ flowchart LR
     DB1 -->  UI1[Streamlit UI Dashboard]
 ```
 
+### Feedback and golden-example flow
+
+```mermaid
+flowchart LR
+    Response[Support response with request ID] --> FeedbackUI[Thumbs up or down]
+    FeedbackUI --> FeedbackAPI[Authenticated feedback API]
+    FeedbackAPI --> FeedbackDB[(Feedback records, 90-day expiry)]
+    FeedbackAPI --> Jobs[(Durable evaluator jobs)]
+    Jobs --> Judge[Separate judge-model worker]
+    Judge --> FeedbackDB
+    FeedbackDB --> Review[Operations-manager review]
+    Review -->|Explicit approval| Golden[(Approved pgvector examples)]
+    Review -->|Rejected or pending| FeedbackDB
+    Golden --> Intent[Intent detection examples]
+    Golden --> SQL[SQL generation examples]
+    Golden --> Execution[SQL execution examples]
+    Golden --> Presentation[Presentation selection examples]
+```
+
 ## Request flow
 
 1. A user submits a natural-language request.
 2. The workflow identifies the intent and required entities. Recent conversation turns and approved user memories are added to the intent and SQL prompts so later questions can refer to earlier ones. Memory is not used for authorization.
 3. The guardrail layer validates read-only SQL or identifies an approval-required action.
 4. Read-only requests may execute a generated SQL query against the allowlisted PostgreSQL tables.
-5. Return, cancellation, inventory update, and refund operations create an approval request.
+5. Lifecycle actions evaluate the observed order state; actions requiring approval create an approval request before execution.
 6. An operations manager approves, rejects, or cancels the request.
-7. The workflow records the action and returns trace and audit evidence.
+7. The workflow records a request-scoped trace with intent, route, generated/executed SQL,
+   guardrail outcomes, bounded result previews, lifecycle reads, and approval outcomes.
 8. Streamlit presents tables, summaries, or charts according to the result shape.
 
 ## Security boundaries

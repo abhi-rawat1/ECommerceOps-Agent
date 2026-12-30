@@ -43,9 +43,10 @@ for i in range(1, customer_count + 1):
     signup = (datetime(2023, 1, 1) + timedelta(days=i * 7)).strftime("%Y-%m-%d %H:%M:%S")
     email = f"{first.lower()}.{last.lower()}{i}@example.com"
     customer_lines.append(
-        f"({i}, '{first}', '{last}', '{email}', '{signup}', '{region}', '{tier}')")
+        f"({i}, '{first}', '{last}', '{email}', '{signup}', '{region}', '{tier}')"
+        + ("," if i % 100 != 0 and i != customer_count else ""))
     if i % 100 == 0 or i == customer_count:
-        customer_lines[-1] += ";"
+        customer_lines[-1] += " ON CONFLICT DO NOTHING;"
         if i != customer_count:
             customer_lines.append("INSERT INTO ecommerce.customers (customer_id, first_name, last_name, email, signup_date, region, customer_tier) VALUES")
 
@@ -56,8 +57,10 @@ product_lines = [
     "INSERT INTO ecommerce.products (product_id, sku, product_name, category, price) VALUES"
 ]
 for idx, product in enumerate(products, start=1):
-    product_lines.append(f"({product[0]}, '{product[1]}', '{product[2]}', '{product[3]}', {product[4]})")
-product_lines[-1] += ";"
+    product_lines.append(
+        f"({product[0]}, '{product[1]}', '{product[2]}', '{product[3]}', {product[4]})"
+        + ("," if idx < len(products) else ""))
+product_lines[-1] += " ON CONFLICT DO NOTHING;"
 product_sql = "\n".join(product_lines)
 
 # Generate orders and order items
@@ -87,17 +90,21 @@ for order_id in range(1, order_count + 1):
     status = random.choices(status_choices, weights=[20, 35, 30, 10, 5], k=1)[0]
     payment_status = "paid" if status in {"processing", "shipped", "delivered", "returned"} else "pending"
     shipping_status = "pending" if status == "processing" else "in_transit" if status == "shipped" else "delivered" if status == "delivered" else "returned" if status == "returned" else "cancelled"
-    order_lines.append(f"({order_id}, {customer_id}, '{order_date.strftime('%Y-%m-%d %H:%M:%S')}', {round(subtotal, 2)}, '{status}', '{payment_status}', '{shipping_status}', '{region}')")
+    order_lines.append(
+        f"({order_id}, {customer_id}, '{order_date.strftime('%Y-%m-%d %H:%M:%S')}', {round(subtotal, 2)}, '{status}', '{payment_status}', '{shipping_status}', '{region}')"
+        + ("," if order_id % 200 != 0 and order_id != order_count else ""))
 
     for product in chosen_products:
         qty = random.randint(1, 3)
         item_price = float(product[4])
-        item_lines.append(f"({order_item_counter}, {order_id}, {product[0]}, '{product[1]}', {qty}, {round(item_price, 2)})")
+        item_lines.append(
+            f"({order_item_counter}, {order_id}, {product[0]}, '{product[1]}', {qty}, {round(item_price, 2)}),")
         order_item_counter += 1
 
     if order_id % 200 == 0 or order_id == order_count:
-        order_lines[-1] += ";"
-        item_lines[-1] += ";"
+        item_lines[-1] = item_lines[-1].rstrip(",")
+        order_lines[-1] += " ON CONFLICT DO NOTHING;"
+        item_lines[-1] += " ON CONFLICT DO NOTHING;"
         if order_id != order_count:
             order_lines.append("INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES")
             item_lines.append("INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES")
@@ -110,8 +117,10 @@ inventory_lines = [
     "INSERT INTO ecommerce.inventory (inventory_id, product_id, sku, stock_qty, reorder_level, warehouse, updated_at) VALUES"
 ]
 for idx, product in enumerate(products, start=1):
-    inventory_lines.append(f"({idx}, {product[0]}, '{product[1]}', {random.randint(5, 120)}, {random.randint(5, 20)}, 'WH-{idx % 5 + 1}', '{(datetime(2026, 1, 1) + timedelta(days=idx)).strftime('%Y-%m-%d %H:%M:%S')}')")
-inventory_lines[-1] += ";"
+    inventory_lines.append(
+        f"({idx}, {product[0]}, '{product[1]}', {random.randint(5, 120)}, {random.randint(5, 20)}, 'WH-{idx % 5 + 1}', '{(datetime(2026, 1, 1) + timedelta(days=idx)).strftime('%Y-%m-%d %H:%M:%S')}')"
+        + ("," if idx < len(products) else ""))
+inventory_lines[-1] += " ON CONFLICT DO NOTHING;"
 inventory_sql = "\n".join(inventory_lines)
 
 # Returns / refunds
@@ -130,21 +139,19 @@ for order_id in range(1, 2000):
         approved = created + timedelta(days=1)
         resolved = approved + timedelta(days=random.randint(1, 5))
         status = random.choice(["pending", "approved", "rejected", "completed"])
-        returns_lines.append(f"({return_id}, {order_id}, {random.randint(1, customer_count)}, '{reason}', '{status}', '{created.strftime('%Y-%m-%d %H:%M:%S')}', '{approved.strftime('%Y-%m-%d %H:%M:%S')}', '{resolved.strftime('%Y-%m-%d %H:%M:%S')}')")
+        returns_lines.append(f"({return_id}, {order_id}, {random.randint(1, customer_count)}, '{reason}', '{status}', '{created.strftime('%Y-%m-%d %H:%M:%S')}', '{approved.strftime('%Y-%m-%d %H:%M:%S')}', '{resolved.strftime('%Y-%m-%d %H:%M:%S')}'),")
         return_id += 1
 
         refund_amount = round(random.uniform(25, 250), 2)
-        refund_lines.append(f"({refund_id}, {order_id}, {random.randint(1, customer_count)}, {refund_amount}, 'completed', '{reason}', '{created.strftime('%Y-%m-%d %H:%M:%S')}', '{resolved.strftime('%Y-%m-%d %H:%M:%S')}')")
+        refund_lines.append(f"({refund_id}, {order_id}, {random.randint(1, customer_count)}, {refund_amount}, 'completed', '{reason}', '{created.strftime('%Y-%m-%d %H:%M:%S')}', '{resolved.strftime('%Y-%m-%d %H:%M:%S')}'),")
         refund_id += 1
 
-if returns_lines[-1].startswith("INSERT"):
-    returns_sql = "\n".join(returns_lines) + ";"
-else:
-    returns_sql = "\n".join(returns_lines) + ";"
-if refund_lines[-1].startswith("INSERT"):
-    refunds_sql = "\n".join(refund_lines) + ";"
-else:
-    refunds_sql = "\n".join(refund_lines) + ";"
+if not returns_lines[-1].startswith("INSERT"):
+    returns_lines[-1] = returns_lines[-1].rstrip(",")
+if not refund_lines[-1].startswith("INSERT"):
+    refund_lines[-1] = refund_lines[-1].rstrip(",")
+returns_sql = "\n".join(returns_lines) + "\nON CONFLICT DO NOTHING;"
+refunds_sql = "\n".join(refund_lines) + "\nON CONFLICT DO NOTHING;"
 
 # Shipments
 shipment_lines = [
@@ -158,10 +165,11 @@ for shipment_id in range(1, min(order_count, 3000) + 1):
     delivered = shipped + timedelta(days=random.randint(1, 8)) if random.random() < 0.7 else None
     status = "delivered" if delivered else "in_transit"
     if delivered:
-        shipment_lines.append(f"({shipment_id}, {order_id}, '{carrier}', '{tracking}', '{shipped.strftime('%Y-%m-%d %H:%M:%S')}', '{delivered.strftime('%Y-%m-%d %H:%M:%S')}', '{status}')")
+        shipment_lines.append(f"({shipment_id}, {order_id}, '{carrier}', '{tracking}', '{shipped.strftime('%Y-%m-%d %H:%M:%S')}', '{delivered.strftime('%Y-%m-%d %H:%M:%S')}', '{status}'),")
     else:
-        shipment_lines.append(f"({shipment_id}, {order_id}, '{carrier}', '{tracking}', '{shipped.strftime('%Y-%m-%d %H:%M:%S')}', NULL, '{status}')")
-shipment_lines[-1] += ";"
+        shipment_lines.append(f"({shipment_id}, {order_id}, '{carrier}', '{tracking}', '{shipped.strftime('%Y-%m-%d %H:%M:%S')}', NULL, '{status}'),")
+shipment_lines[-1] += " ON CONFLICT DO NOTHING;"
+shipment_lines[-1] = shipment_lines[-1].replace("), ON CONFLICT", ") ON CONFLICT")
 shipments_sql = "\n".join(shipment_lines)
 
 full_script = "\n\n".join([

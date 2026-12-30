@@ -85,6 +85,39 @@ python -m scripts.load_ecommerce_data
 
 This applies numbered SQL migrations, creates the agent memory tables and LangGraph checkpoint infrastructure, and loads the e-commerce seed data.
 
+The migration enables the PostgreSQL `vector` extension and creates feedback, evaluator-job,
+embedding-cache, and golden-example tables. The PostgreSQL role used by the application must be
+allowed to create the extension and use pgvector.
+
+Install pgvector on the PostgreSQL server before applying migrations. For Docker-based local
+PostgreSQL, use a pgvector-enabled image such as `pgvector/pgvector:pg16`. A normal PostgreSQL
+package does not provide the `vector` extension unless pgvector is installed separately.
+
+Load approved golden examples after the main seed:
+
+```powershell
+python -m scripts.seed_feedback_examples
+python -m scripts.run_feedback_evaluator
+```
+
+For a continuously running evaluator worker:
+
+```powershell
+python -m scripts.run_feedback_evaluator --loop --interval 10
+```
+
+Configure separate judge and embedding models:
+
+```env
+JUDGE_MODEL_NAME=gpt-4o
+EMBEDDING_MODEL_NAME=text-embedding-3-small
+```
+
+`EMBEDDING_MODEL_NAME` must produce 1536-dimensional vectors for the current schema. The seed
+script uses the configured embedding provider to create real embeddings and is safe to rerun:
+the same curated example IDs are upserted, not duplicated. It currently loads 15 synthetic
+reviewed examples across the four task types. It will require a valid `OPENAI_API_KEY`.
+
 ## 8. Run the approval API first
 
 ```bash

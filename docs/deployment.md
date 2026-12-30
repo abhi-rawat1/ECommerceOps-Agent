@@ -13,6 +13,26 @@ Supply these values through a secret manager or deployment platform:
 - `MODEL_NAME`
 - `LOG_DIR`
 - Optional Langfuse public, secret, and host values
+- `JUDGE_MODEL_NAME` for the separate feedback evaluator model
+- `EMBEDDING_MODEL_NAME` for pgvector retrieval
+
+## Feedback loop deployment
+
+PostgreSQL must support the `pgvector` extension. Apply migrations before starting the API:
+
+```bash
+python -m scripts.load_ecommerce_data
+python -m scripts.seed_feedback_examples
+```
+
+Run the evaluator worker as a separate service or scheduled process:
+
+```bash
+python -m scripts.run_feedback_evaluator --loop --interval 10
+```
+
+Feedback is retained for 90 days. Cleanup behavior is intentionally not enabled yet; add and
+document an approved deletion job when retention cleanup is implemented.
 
 Do not commit `.env`, `.dev.env`, or `.prod.env` files.
 

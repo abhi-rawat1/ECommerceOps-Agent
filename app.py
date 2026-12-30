@@ -137,6 +137,68 @@ def audit_events_via_api():
     return response.get("events", []) if response else []
 
 
+def submit_feedback_via_api(
+    request_id: str,
+    trace_id: str | None,
+    rating: int,
+    comment: str,
+    category: str,
+    failed_stages: list[str] | None = None,
+):
+    token = st.session_state.get("access_token")
+    response = api_request("POST", "/feedback", {
+        "request_id": request_id,
+        "trace_id": trace_id,
+        "conversation_id": st.session_state.conversation_id,
+        "rating": rating,
+        "category": category or None,
+        "comment": comment or None,
+        "failed_stages": failed_stages or [],
+        "idempotency_key": f"ui-{request_id}",
+    }, token=token)
+    return response
+
+
+def list_feedback_via_api(reviewer_status: str | None = None):
+    token = st.session_state.get("access_token")
+    path = "/feedback"
+    if reviewer_status:
+        path += f"?reviewer_status={parse.quote(reviewer_status)}"
+    else:
+        path += "?limit=500"
+    response = api_request("GET", path, token=token)
+    return response.get("feedback", []) if response else []
+
+
+def feedback_evidence_via_api(feedback_id: str):
+    token = st.session_state.get("access_token")
+    response = api_request("GET", f"/feedback/{feedback_id}/evidence", token=token)
+    return response.get("evidence") if response else None
+
+
+def review_feedback_via_api(
+    feedback_id: str,
+    status: str,
+    decision: str,
+    comments: str,
+    correction: dict | None = None,
+):
+    token = st.session_state.get("access_token")
+    return api_request("POST", f"/feedback/{feedback_id}/review", {
+        "reviewer_status": status,
+        "reviewer_decision": decision,
+        "review_comments": comments,
+        "correction": correction or {},
+    }, token=token)
+
+
+def promote_feedback_via_api(feedback_id: str, task_types: list[str]):
+    token = st.session_state.get("access_token")
+    return api_request("POST", f"/feedback/{feedback_id}/promote", {
+        "task_types": task_types,
+    }, token=token)
+
+
 def render_grouped_metric_chart(df: pd.DataFrame, presentation: dict, title: str):
     x_field = presentation.get("x_field")
     y_field = presentation.get("y_field")
@@ -391,7 +453,7 @@ with st.container():
         st.metric("Inventory health", "94%")
 
 
-tabs = st.tabs(["Operations", "Approval Center", "Metrics", "Audit Log"])
+tabs = st.tabs(["Operations", "Approval Center", "Metrics", "Audit Log", "Feedback Review"])
 
 with tabs[0]:
     prompt = st.text_area("Ask a customer support question", key="question_input", height=120)
@@ -410,6 +472,64 @@ with tabs[0]:
 
     if st.session_state.last_workflow_result:
         render_workflow_response(st.session_state.last_workflow_result)
+
+        workflow_response = st.session_state.last_workflow_result.get("response", {})
+        request_id = workflow_response.get("request_id")
+        if request_id:
+            st.markdown("---")
+            st.subheader("Response feedback")
+            col_up, col_down = st.columns(2)
+            with col_up:
+                if st.button("👍 Correct response", key=f"feedback-up-{request_id}"):
+                    try:
+                        submit_feedback_via_api(
+                            request_id,
+                            workflow_response.get("trace_id"),
+                            1,
+                            "",
+                            "correct",
+                            [],
+                        )
+                        st.success("Positive feedback recorded.")
+                    except ValueError as exc:
+                        st.error(str(exc))
+            with col_down:
+                if st.button("👎 Incorrect response", key=f"feedback-down-{request_id}"):
+                    st.session_state[f"show_feedback_form-{request_id}"] = True
+
+            if st.session_state.get(f"show_feedback_form-{request_id}"):
+                with st.form(f"feedback-form-{request_id}", clear_on_submit=True):
+                    category = st.selectbox(
+                        "Feedback category",
+                        ["wrong_answer", "wrong_intent", "wrong_sql", "wrong_format", "technical_error", "other"],
+                        help="Choose the kind of problem, not the workflow stage.",
+                    )
+                    st.caption(
+                        f"Detected workflow intent is recorded automatically: "
+                        f"{workflow_response.get('intent') or 'not available'}."
+                    )
+                    failed_stages = st.multiselect(
+                        "Stages involved (select all that apply)",
+                        ["intent_detection", "sql_generation", "sql_execution", "presentation_selection"],
+                        help="Optional. Select multiple stages if the problem appears to span more than one.",
+                    )
+                    comment = st.text_area("What was wrong?")
+                    submitted = st.form_submit_button("Submit feedback")
+                    if submitted:
+                        try:
+                            submit_feedback_via_api(
+                                request_id,
+                                workflow_response.get("trace_id"),
+                                -1,
+                                comment,
+                                category,
+                                failed_stages,
+                            )
+                            st.success("Negative feedback recorded for review.")
+                            st.session_state[f"show_feedback_form-{request_id}"] = False
+                            st.rerun()
+                        except ValueError as exc:
+                            st.error(str(exc))
 
         if st.session_state.last_workflow_result.get("trace"):
             with st.expander("Workflow trace"):
@@ -615,6 +735,229 @@ with tabs[3]:
         st.json(events)
     else:
         st.info("No audit events found.")
+
+with tabs[4]:
+    if user["role"] != "operations_manager":
+        st.info("Feedback review is available only to operations managers.")
+    else:
+        st.subheader("Feedback review")
+        status_filter = st.segmented_control(
+            "Feedback status",
+            ["All", "Pending", "Rejected", "Approved"],
+            default="Pending",
+            key="feedback-status-filter",
+        )
+        feedback_items = list_feedback_via_api()
+        if status_filter != "All":
+            expected_status = status_filter.lower()
+            feedback_items = [
+                item for item in feedback_items
+                if item.get("reviewer_status") == expected_status
+            ]
+        if not feedback_items:
+            st.info("No feedback items match this filter.")
+        else:
+            table_rows = []
+            for item in feedback_items:
+                evidence = item.get("request_evidence") or {}
+                judge_reasons = item.get("evaluator_reasons") or []
+                table_rows.append({
+                    "Request ID": item.get("request_id"),
+                    "Review status": item.get("reviewer_status"),
+                    "Original user question": evidence.get("original_message") or evidence.get("user_message"),
+                    "Detected intent": evidence.get("intent") or item.get("intent"),
+                    "LLM response": evidence.get("answer"),
+                    "User feedback": (
+                        f"Rating {item.get('rating')} | {item.get('category') or 'no category'}"
+                        f" | {item.get('comment') or ''}"
+                    ),
+                    "Reported stages": ", ".join(item.get("reported_stages") or []),
+                    "Judge evaluation": (
+                        f"{item.get('evaluator_status')} | {item.get('evaluator_verdict') or 'not run'}"
+                        f" | confidence {item.get('evaluator_confidence')}"
+                        f" | {'; '.join(judge_reasons)}"
+                    ),
+                    "Feedback ID": item.get("id"),
+                })
+            feedback_table = pd.DataFrame(table_rows)
+            table_key = "feedback-review-table-" + str(
+                hash(tuple(item.get("id") for item in feedback_items))
+            )
+            table_event = st.dataframe(
+                feedback_table,
+                column_config={"Feedback ID": None},
+                hide_index=True,
+                on_select="rerun",
+                selection_mode="single-row",
+                key=table_key,
+                alt="Feedback review queue with user request, response, feedback, and judge result",
+            )
+            selected_rows = table_event.selection.rows
+            if selected_rows:
+                selected_item = feedback_items[selected_rows[0]]
+                if selected_item.get("reviewer_status") != "pending":
+                    st.info("Only pending feedback can be opened for review.")
+                else:
+                    try:
+                        evidence = feedback_evidence_via_api(selected_item["id"])
+                    except ValueError as exc:
+                        st.error(str(exc))
+                        st.stop()
+                    if evidence is None:
+                        st.error("Server-captured evidence is not available for this feedback item.")
+                        st.stop()
+                    st.subheader("Selected feedback")
+                    st.write("**Original user question**")
+                    st.write(evidence.get("original_message") or evidence.get("user_message") or "Not captured")
+                    st.write("**LLM response and detected intent**")
+                    st.json({
+                        "intent": evidence.get("intent") or selected_item.get("intent"),
+                        "confidence": evidence.get("confidence"),
+                        "workflow_status": evidence.get("status"),
+                        "answer": evidence.get("answer"),
+                        "sql": evidence.get("sql"),
+                        "row_count": evidence.get("row_count"),
+                        "result_columns": evidence.get("result_columns"),
+                        "result_preview": evidence.get("result_preview"),
+                        "presentation": evidence.get("presentation"),
+                        "approval_request": evidence.get("approval_request"),
+                    })
+                    st.write("**User feedback**")
+                    st.json({
+                        "rating": selected_item.get("rating"),
+                        "category": selected_item.get("category"),
+                        "comment": selected_item.get("comment"),
+                        "reported_stages": selected_item.get("reported_stages"),
+                        "is_high_impact": selected_item.get("is_high_impact"),
+                    })
+                    st.write("**LLM judge evaluation**")
+                    st.json({
+                        "status": selected_item.get("evaluator_status"),
+                        "verdict": selected_item.get("evaluator_verdict"),
+                        "confidence": selected_item.get("evaluator_confidence"),
+                        "failed_stages": selected_item.get("evaluator_failed_stages"),
+                        "reasons": selected_item.get("evaluator_reasons"),
+                        "details": selected_item.get("evaluator_details"),
+                    })
+                    execution_trace = evidence.get("trace") or []
+                    with st.expander("Workflow and SQL execution trace"):
+                        st.json(execution_trace)
+
+                    saved_correction = selected_item.get("correction") or {}
+                    intent_options = [
+                        "", "general_query", "lookup_order", "lookup_customer_orders", "inventory_check",
+                        "metric_query", "initiate_refund", "refund_status", "initiate_return",
+                        "cancel_item", "cancel_order", "unknown",
+                    ]
+                    format_options = [
+                        "", "table", "line_chart", "bar_chart", "stacked_bar_chart",
+                        "stacked_area_chart", "metric", "text", "summary",
+                    ]
+                    with st.form(f"feedback-review-{selected_item['id']}"):
+                        review_comments = st.text_area(
+                            "Admin review comments",
+                            key=f"review-comments-{selected_item['id']}",
+                        )
+                        corrected_intent = st.selectbox(
+                            "Correct intent (optional)",
+                            intent_options,
+                            index=(
+                                intent_options.index(saved_correction["correct_intent"])
+                                if saved_correction.get("correct_intent") in intent_options
+                                else 0
+                            ),
+                            key=f"correct-intent-{selected_item['id']}",
+                        )
+                        corrected_sql = st.text_area(
+                            "Correct SQL (optional)",
+                            value=str(saved_correction.get("correct_sql") or ""),
+                            key=f"correct-sql-{selected_item['id']}",
+                        )
+                        corrected_format = st.selectbox(
+                            "Correct representation format (optional)",
+                            format_options,
+                            index=(
+                                format_options.index(saved_correction["correct_representation_format"])
+                                if saved_correction.get("correct_representation_format") in format_options
+                                else 0
+                            ),
+                            key=f"correct-format-{selected_item['id']}",
+                        )
+                        task_types = st.multiselect(
+                            "Stages to promote",
+                            [
+                                "intent_detection",
+                                "sql_generation",
+                                "sql_execution",
+                                "presentation_selection",
+                            ],
+                            key=f"tasks-{selected_item['id']}",
+                        )
+                        approve = st.form_submit_button("Approve")
+                        reject = st.form_submit_button("Reject")
+                        approve_and_promote = st.form_submit_button("Approve & promote")
+
+                    correction = {
+                        key: value for key, value in {
+                            "correct_intent": corrected_intent,
+                            "correct_sql": corrected_sql,
+                            "correct_representation_format": corrected_format,
+                        }.items() if value
+                    }
+                    if approve:
+                        try:
+                            review_feedback_via_api(
+                                selected_item["id"], "approved", "approve", review_comments, correction
+                            )
+                            st.success("Feedback approved.")
+                            st.rerun()
+                        except ValueError as exc:
+                            st.error(str(exc))
+                    elif reject:
+                        try:
+                            review_feedback_via_api(
+                                selected_item["id"], "rejected", "reject", review_comments
+                            )
+                            st.warning("Feedback rejected.")
+                            st.rerun()
+                        except ValueError as exc:
+                            st.error(str(exc))
+                    elif approve_and_promote:
+                        required_correction = {
+                            "intent_detection": "correct_intent",
+                            "sql_generation": "correct_sql",
+                            "sql_execution": "correct_sql",
+                            "presentation_selection": "correct_representation_format",
+                        }
+                        missing_correction = [
+                            task for task in task_types
+                            if not correction.get(required_correction[task])
+                        ]
+                        if not task_types:
+                            st.error("Select at least one stage to promote.")
+                        elif missing_correction:
+                            st.error(
+                                "Provide the admin correction for: "
+                                + ", ".join(missing_correction)
+                            )
+                        else:
+                            try:
+                                review_feedback_via_api(
+                                    selected_item["id"],
+                                    "approved",
+                                    "promote",
+                                    review_comments,
+                                    correction,
+                                )
+                                promoted = promote_feedback_via_api(
+                                    selected_item["id"], task_types
+                                )
+                                st.success(
+                                    f"Approved and promoted {len(promoted.get('examples', []))} examples."
+                                )
+                                st.rerun()
+                            except ValueError as exc:
+                                st.error(str(exc))
 
 st.markdown("---")
 st.markdown(

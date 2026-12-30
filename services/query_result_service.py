@@ -8,7 +8,12 @@ from pydantic import BaseModel, Field
 
 from config import settings
 from core.guardrails import validate_sql_query
-from core.tracing import get_langfuse_langchain_handler, langfuse_observation
+from core.tracing import (
+    get_langfuse_langchain_handler,
+    langfuse_observation,
+    safe_result_preview,
+    trace_request_step,
+)
 from services.db import execute_read_query, fetch_table_schema
 
 
@@ -38,6 +43,18 @@ def determine_presentation(
     langfuse_handler: Any | None = None,
     request_id: str | None = None,
 ) -> PresentationDecision:
+    few_shot = ""
+    try:
+        from services.golden_example_store import retrieve_golden_examples
+
+        examples = retrieve_golden_examples("presentation_selection", question, top_k=3)
+        if examples:
+            few_shot = "\nAPPROVED GOLDEN PRESENTATION EXAMPLES\n" + "\n".join(
+                f"- Question: {item['input_text']}\n  Golden output: {item['golden_payload']}"
+                for item in examples
+            )
+    except Exception:
+        few_shot = ""
     llm = ChatOpenAI(model=settings.model_name, api_key=settings.openai_api_key, timeout=settings.llm_timeout_seconds, max_retries=1)
     prompt = ChatPromptTemplate.from_messages([
         ("system", """
@@ -54,7 +71,7 @@ def determine_presentation(
             Set x_field and y_field to actual keys present in the sample rows.
             Set series_field to the category/dimension key for stacked charts; otherwise null.
             Return only structured output.
-            """),
+            """ + few_shot),
         ("human", "Question: {question}\nRow count: {row_count}\nColumns: {columns}\nSample rows: {sample}"),
     ])
     structured = llm.with_structured_output(PresentationDecision, method="function_calling", strict=False)
@@ -94,6 +111,18 @@ def generate_and_execute_query(
     schema = fetch_table_schema()
     metric_context = semantic_metric or {}
     llm = ChatOpenAI(model=settings.model_name, api_key=settings.openai_api_key, timeout=settings.llm_timeout_seconds, max_retries=1)
+    few_shot = ""
+    try:
+        from services.golden_example_store import retrieve_golden_examples
+
+        examples = retrieve_golden_examples("sql_generation", question, top_k=3)
+        if examples:
+            few_shot = "\nAPPROVED GOLDEN SQL EXAMPLES\n" + "\n".join(
+                f"- Question: {item['input_text']}\n  Golden SQL: {item['golden_payload'].get('sql')}"
+                for item in examples
+            )
+    except Exception:
+        few_shot = ""
 
     prompt = ChatPromptTemplate.from_messages([
         ("system", """
@@ -106,7 +135,7 @@ def generate_and_execute_query(
             Conversation context is background for resolving references in the current question, such as "that order" or "the same customer".
             Write SQL for the current question only.
             Return only the SQL statement, without markdown or prose.
-            """),
+            """ + few_shot),
         ("human", "Question: {question}\nSchema: {schema}\nSemantic metric definition: {metric_context}\nConversation context: {conversation_context}"),
     ])
 
@@ -123,10 +152,18 @@ def generate_and_execute_query(
         input_payload=sql_inputs,
         request_id=request_id,
     ) as sql_span:
-        if invoke_kwargs:
-            sql_response = (prompt | llm).invoke(sql_inputs, config=invoke_kwargs)
-        else:
-            sql_response = (prompt | llm).invoke(sql_inputs)
+        try:
+            if invoke_kwargs:
+                sql_response = (prompt | llm).invoke(sql_inputs, config=invoke_kwargs)
+            else:
+                sql_response = (prompt | llm).invoke(sql_inputs)
+        except Exception as exc:
+            if request_id:
+                trace_request_step("sql_generation_failed", request_id, {
+                    "error_type": type(exc).__name__,
+                    "error": str(exc)[:500],
+                })
+            raise
 
     sql = str(sql_response.content).strip()
     if sql.startswith("```"):
@@ -134,30 +171,70 @@ def generate_and_execute_query(
 
     if sql_span is not None:
         sql_span.update(output={"sql": sql})
+    if request_id:
+        trace_request_step("sql_generation_completed", request_id, {"sql": sql})
 
     guard = validate_sql_query(sql)
+    if request_id:
+        trace_request_step("sql_guardrail_evaluated", request_id, {
+            "allowed": guard.allowed,
+            "reason": guard.reason,
+            "sanitized_sql": guard.sanitized_sql,
+        })
     if not guard.allowed:
         return {"status": "blocked", "answer": guard.reason, "sql": sql, "rows": [], "presentation": None}
 
+    if request_id:
+        trace_request_step("sql_execution_started", request_id, {"sql": guard.sanitized_sql})
     with langfuse_observation(
         "sql_execution",
         input_payload={"sql": guard.sanitized_sql},
         request_id=request_id,
         metadata={"database": "postgres"},
     ) as execution_span:
-        rows = execute_read_query(guard.sanitized_sql)
+        try:
+            rows = execute_read_query(guard.sanitized_sql)
+        except Exception as exc:
+            if request_id:
+                trace_request_step("sql_execution_failed", request_id, {
+                    "sql": guard.sanitized_sql,
+                    "error_type": type(exc).__name__,
+                    "error": str(exc)[:500],
+                })
+            raise
 
     if not isinstance(rows, list):
         rows = []
     if execution_span is not None:
         execution_span.update(output={"row_count": len(rows)})
+    if request_id:
+        trace_request_step("sql_execution_completed", request_id, {
+            "sql": guard.sanitized_sql,
+            "row_count": len(rows),
+            "result_columns": sorted({key for row in rows for key in row}),
+            "result_preview": safe_result_preview(rows),
+        })
 
-    presentation = determine_presentation(
-        rows,
-        question,
-        langfuse_handler=handler,
-        request_id=request_id,
-    )
+    try:
+        presentation = determine_presentation(
+            rows,
+            question,
+            langfuse_handler=handler,
+            request_id=request_id,
+        )
+    except Exception as exc:
+        if request_id:
+            trace_request_step("presentation_selection_failed", request_id, {
+                "error_type": type(exc).__name__,
+                "error": str(exc)[:500],
+            })
+        raise
+    if request_id:
+        trace_request_step(
+            "presentation_selection_completed",
+            request_id,
+            presentation.model_dump(),
+        )
     return {
         "status": "ok",
         "answer": "Query completed successfully.",

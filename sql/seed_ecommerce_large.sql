@@ -100,7 +100,7 @@ INSERT INTO ecommerce.customers (customer_id, first_name, last_name, email, sign
 (97, 'Harper', 'Hall', 'harper.hall97@example.com', '2024-11-10 00:00:00', 'South', 'Silver'),
 (98, 'Mason', 'Young', 'mason.young98@example.com', '2024-11-17 00:00:00', 'East', 'Platinum'),
 (99, 'Ella', 'Allen', 'ella.allen99@example.com', '2024-11-24 00:00:00', 'West', 'Bronze'),
-(100, 'James', 'King', 'james.king100@example.com', '2024-12-01 00:00:00', 'Central', 'Gold');
+(100, 'James', 'King', 'james.king100@example.com', '2024-12-01 00:00:00', 'Central', 'Gold') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.customers (customer_id, first_name, last_name, email, signup_date, region, customer_tier) VALUES
 (101, 'Ava', 'Patel', 'ava.patel101@example.com', '2024-12-08 00:00:00', 'North', 'Silver'),
 (102, 'Leo', 'Martin', 'leo.martin102@example.com', '2024-12-15 00:00:00', 'South', 'Platinum'),
@@ -201,7 +201,7 @@ INSERT INTO ecommerce.customers (customer_id, first_name, last_name, email, sign
 (197, 'Harper', 'Hall', 'harper.hall197@example.com', '2026-10-11 00:00:00', 'South', 'Silver'),
 (198, 'Mason', 'Young', 'mason.young198@example.com', '2026-10-18 00:00:00', 'East', 'Platinum'),
 (199, 'Ella', 'Allen', 'ella.allen199@example.com', '2026-10-25 00:00:00', 'West', 'Bronze'),
-(200, 'James', 'King', 'james.king200@example.com', '2026-11-01 00:00:00', 'Central', 'Gold');
+(200, 'James', 'King', 'james.king200@example.com', '2026-11-01 00:00:00', 'Central', 'Gold') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.customers (customer_id, first_name, last_name, email, signup_date, region, customer_tier) VALUES
 (201, 'Ava', 'Patel', 'ava.patel201@example.com', '2026-11-08 00:00:00', 'North', 'Silver'),
 (202, 'Leo', 'Martin', 'leo.martin202@example.com', '2026-11-15 00:00:00', 'South', 'Platinum'),
@@ -302,7 +302,7 @@ INSERT INTO ecommerce.customers (customer_id, first_name, last_name, email, sign
 (297, 'Harper', 'Hall', 'harper.hall297@example.com', '2028-09-10 00:00:00', 'South', 'Silver'),
 (298, 'Mason', 'Young', 'mason.young298@example.com', '2028-09-17 00:00:00', 'East', 'Platinum'),
 (299, 'Ella', 'Allen', 'ella.allen299@example.com', '2028-09-24 00:00:00', 'West', 'Bronze'),
-(300, 'James', 'King', 'james.king300@example.com', '2028-10-01 00:00:00', 'Central', 'Gold');
+(300, 'James', 'King', 'james.king300@example.com', '2028-10-01 00:00:00', 'Central', 'Gold') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.customers (customer_id, first_name, last_name, email, signup_date, region, customer_tier) VALUES
 (301, 'Ava', 'Patel', 'ava.patel301@example.com', '2028-10-08 00:00:00', 'North', 'Silver'),
 (302, 'Leo', 'Martin', 'leo.martin302@example.com', '2028-10-15 00:00:00', 'South', 'Platinum'),
@@ -403,7 +403,7 @@ INSERT INTO ecommerce.customers (customer_id, first_name, last_name, email, sign
 (397, 'Harper', 'Hall', 'harper.hall397@example.com', '2030-08-11 00:00:00', 'South', 'Silver'),
 (398, 'Mason', 'Young', 'mason.young398@example.com', '2030-08-18 00:00:00', 'East', 'Platinum'),
 (399, 'Ella', 'Allen', 'ella.allen399@example.com', '2030-08-25 00:00:00', 'West', 'Bronze'),
-(400, 'James', 'King', 'james.king400@example.com', '2030-09-01 00:00:00', 'Central', 'Gold');
+(400, 'James', 'King', 'james.king400@example.com', '2030-09-01 00:00:00', 'Central', 'Gold') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.customers (customer_id, first_name, last_name, email, signup_date, region, customer_tier) VALUES
 (401, 'Ava', 'Patel', 'ava.patel401@example.com', '2030-09-08 00:00:00', 'North', 'Silver'),
 (402, 'Leo', 'Martin', 'leo.martin402@example.com', '2030-09-15 00:00:00', 'South', 'Platinum'),
@@ -504,7 +504,7 @@ INSERT INTO ecommerce.customers (customer_id, first_name, last_name, email, sign
 (497, 'Harper', 'Hall', 'harper.hall497@example.com', '2032-07-11 00:00:00', 'South', 'Silver'),
 (498, 'Mason', 'Young', 'mason.young498@example.com', '2032-07-18 00:00:00', 'East', 'Platinum'),
 (499, 'Ella', 'Allen', 'ella.allen499@example.com', '2032-07-25 00:00:00', 'West', 'Bronze'),
-(500, 'James', 'King', 'james.king500@example.com', '2032-08-01 00:00:00', 'Central', 'Gold');
+(500, 'James', 'King', 'james.king500@example.com', '2032-08-01 00:00:00', 'Central', 'Gold') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.customers (customer_id, first_name, last_name, email, signup_date, region, customer_tier) VALUES
 (501, 'Ava', 'Patel', 'ava.patel501@example.com', '2032-08-08 00:00:00', 'North', 'Silver'),
 (502, 'Leo', 'Martin', 'leo.martin502@example.com', '2032-08-15 00:00:00', 'South', 'Platinum'),
@@ -605,7 +605,7 @@ INSERT INTO ecommerce.customers (customer_id, first_name, last_name, email, sign
 (597, 'Harper', 'Hall', 'harper.hall597@example.com', '2034-06-11 00:00:00', 'South', 'Silver'),
 (598, 'Mason', 'Young', 'mason.young598@example.com', '2034-06-18 00:00:00', 'East', 'Platinum'),
 (599, 'Ella', 'Allen', 'ella.allen599@example.com', '2034-06-25 00:00:00', 'West', 'Bronze'),
-(600, 'James', 'King', 'james.king600@example.com', '2034-07-02 00:00:00', 'Central', 'Gold');
+(600, 'James', 'King', 'james.king600@example.com', '2034-07-02 00:00:00', 'Central', 'Gold') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.customers (customer_id, first_name, last_name, email, signup_date, region, customer_tier) VALUES
 (601, 'Ava', 'Patel', 'ava.patel601@example.com', '2034-07-09 00:00:00', 'North', 'Silver'),
 (602, 'Leo', 'Martin', 'leo.martin602@example.com', '2034-07-16 00:00:00', 'South', 'Platinum'),
@@ -706,7 +706,7 @@ INSERT INTO ecommerce.customers (customer_id, first_name, last_name, email, sign
 (697, 'Harper', 'Hall', 'harper.hall697@example.com', '2036-05-11 00:00:00', 'South', 'Silver'),
 (698, 'Mason', 'Young', 'mason.young698@example.com', '2036-05-18 00:00:00', 'East', 'Platinum'),
 (699, 'Ella', 'Allen', 'ella.allen699@example.com', '2036-05-25 00:00:00', 'West', 'Bronze'),
-(700, 'James', 'King', 'james.king700@example.com', '2036-06-01 00:00:00', 'Central', 'Gold');
+(700, 'James', 'King', 'james.king700@example.com', '2036-06-01 00:00:00', 'Central', 'Gold') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.customers (customer_id, first_name, last_name, email, signup_date, region, customer_tier) VALUES
 (701, 'Ava', 'Patel', 'ava.patel701@example.com', '2036-06-08 00:00:00', 'North', 'Silver'),
 (702, 'Leo', 'Martin', 'leo.martin702@example.com', '2036-06-15 00:00:00', 'South', 'Platinum'),
@@ -807,7 +807,7 @@ INSERT INTO ecommerce.customers (customer_id, first_name, last_name, email, sign
 (797, 'Harper', 'Hall', 'harper.hall797@example.com', '2038-04-11 00:00:00', 'South', 'Silver'),
 (798, 'Mason', 'Young', 'mason.young798@example.com', '2038-04-18 00:00:00', 'East', 'Platinum'),
 (799, 'Ella', 'Allen', 'ella.allen799@example.com', '2038-04-25 00:00:00', 'West', 'Bronze'),
-(800, 'James', 'King', 'james.king800@example.com', '2038-05-02 00:00:00', 'Central', 'Gold');
+(800, 'James', 'King', 'james.king800@example.com', '2038-05-02 00:00:00', 'Central', 'Gold') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.customers (customer_id, first_name, last_name, email, signup_date, region, customer_tier) VALUES
 (801, 'Ava', 'Patel', 'ava.patel801@example.com', '2038-05-09 00:00:00', 'North', 'Silver'),
 (802, 'Leo', 'Martin', 'leo.martin802@example.com', '2038-05-16 00:00:00', 'South', 'Platinum'),
@@ -908,7 +908,7 @@ INSERT INTO ecommerce.customers (customer_id, first_name, last_name, email, sign
 (897, 'Harper', 'Hall', 'harper.hall897@example.com', '2040-03-11 00:00:00', 'South', 'Silver'),
 (898, 'Mason', 'Young', 'mason.young898@example.com', '2040-03-18 00:00:00', 'East', 'Platinum'),
 (899, 'Ella', 'Allen', 'ella.allen899@example.com', '2040-03-25 00:00:00', 'West', 'Bronze'),
-(900, 'James', 'King', 'james.king900@example.com', '2040-04-01 00:00:00', 'Central', 'Gold');
+(900, 'James', 'King', 'james.king900@example.com', '2040-04-01 00:00:00', 'Central', 'Gold') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.customers (customer_id, first_name, last_name, email, signup_date, region, customer_tier) VALUES
 (901, 'Ava', 'Patel', 'ava.patel901@example.com', '2040-04-08 00:00:00', 'North', 'Silver'),
 (902, 'Leo', 'Martin', 'leo.martin902@example.com', '2040-04-15 00:00:00', 'South', 'Platinum'),
@@ -1009,7 +1009,7 @@ INSERT INTO ecommerce.customers (customer_id, first_name, last_name, email, sign
 (997, 'Harper', 'Hall', 'harper.hall997@example.com', '2042-02-09 00:00:00', 'South', 'Silver'),
 (998, 'Mason', 'Young', 'mason.young998@example.com', '2042-02-16 00:00:00', 'East', 'Platinum'),
 (999, 'Ella', 'Allen', 'ella.allen999@example.com', '2042-02-23 00:00:00', 'West', 'Bronze'),
-(1000, 'James', 'King', 'james.king1000@example.com', '2042-03-02 00:00:00', 'Central', 'Gold');
+(1000, 'James', 'King', 'james.king1000@example.com', '2042-03-02 00:00:00', 'Central', 'Gold') ON CONFLICT DO NOTHING;
 
 INSERT INTO ecommerce.products (product_id, sku, product_name, category, price) VALUES
 (101, 'SKU-123', 'Wireless Headphones', 'Electronics', 129.99),
@@ -1021,7 +1021,7 @@ INSERT INTO ecommerce.products (product_id, sku, product_name, category, price) 
 (107, 'SKU-579', 'Desk Lamp', 'Home', 42.5),
 (108, 'SKU-680', 'Hiking Backpack', 'Outdoors', 99.99),
 (109, 'SKU-791', 'Yoga Mat', 'Fitness', 34.95),
-(110, 'SKU-802', 'Bluetooth Speaker', 'Electronics', 64.99);
+(110, 'SKU-802', 'Bluetooth Speaker', 'Electronics', 64.99) ON CONFLICT DO NOTHING;
 
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (1, 655, '2026-01-13 23:17:00', 150.0, 'delivered', 'paid', 'delivered', 'North'),
@@ -1223,7 +1223,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (197, 251, '2026-07-25 14:14:00', 646.98, 'delivered', 'paid', 'delivered', 'North'),
 (198, 310, '2026-09-24 07:26:00', 819.86, 'delivered', 'paid', 'delivered', 'South'),
 (199, 965, '2026-09-26 10:44:00', 343.5, 'processing', 'paid', 'pending', 'West'),
-(200, 247, '2026-06-03 22:09:00', 659.76, 'delivered', 'paid', 'delivered', 'South');
+(200, 247, '2026-06-03 22:09:00', 659.76, 'delivered', 'paid', 'delivered', 'South') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (201, 249, '2026-04-15 10:41:00', 299.97, 'processing', 'paid', 'pending', 'East'),
 (202, 850, '2026-01-27 08:24:00', 747.96, 'shipped', 'paid', 'in_transit', 'South'),
@@ -1424,7 +1424,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (397, 291, '2026-10-06 13:16:00', 129.99, 'delivered', 'paid', 'delivered', 'Central'),
 (398, 533, '2026-07-12 20:13:00', 554.96, 'delivered', 'paid', 'delivered', 'North'),
 (399, 434, '2026-07-07 19:17:00', 514.97, 'delivered', 'paid', 'delivered', 'Central'),
-(400, 592, '2026-07-23 23:08:00', 453.98, 'shipped', 'paid', 'in_transit', 'East');
+(400, 592, '2026-07-23 23:08:00', 453.98, 'shipped', 'paid', 'in_transit', 'East') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (401, 714, '2026-03-24 12:40:00', 179.0, 'shipped', 'paid', 'in_transit', 'North'),
 (402, 446, '2026-02-02 08:14:00', 877.96, 'delivered', 'paid', 'delivered', 'North'),
@@ -1625,7 +1625,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (597, 661, '2026-01-15 03:48:00', 657.97, 'delivered', 'paid', 'delivered', 'South'),
 (598, 703, '2026-03-03 11:32:00', 559.87, 'shipped', 'paid', 'in_transit', 'West'),
 (599, 168, '2026-05-20 11:26:00', 1059.89, 'delivered', 'paid', 'delivered', 'North'),
-(600, 771, '2026-10-06 10:55:00', 514.84, 'shipped', 'paid', 'in_transit', 'South');
+(600, 771, '2026-10-06 10:55:00', 514.84, 'shipped', 'paid', 'in_transit', 'South') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (601, 14, '2026-09-23 09:23:00', 295.0, 'shipped', 'paid', 'in_transit', 'South'),
 (602, 852, '2026-10-14 19:44:00', 489.26, 'processing', 'paid', 'pending', 'South'),
@@ -1826,7 +1826,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (797, 647, '2026-03-17 08:38:00', 407.9, 'processing', 'paid', 'pending', 'North'),
 (798, 729, '2026-07-23 22:37:00', 69.9, 'returned', 'paid', 'returned', 'West'),
 (799, 850, '2026-05-10 22:19:00', 332.25, 'delivered', 'paid', 'delivered', 'West'),
-(800, 767, '2026-07-23 22:19:00', 216.0, 'processing', 'paid', 'pending', 'South');
+(800, 767, '2026-07-23 22:19:00', 216.0, 'processing', 'paid', 'pending', 'South') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (801, 793, '2026-09-26 13:41:00', 247.0, 'processing', 'paid', 'pending', 'West'),
 (802, 499, '2026-09-15 03:28:00', 312.98, 'shipped', 'paid', 'in_transit', 'South'),
@@ -2027,7 +2027,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (997, 349, '2026-09-28 15:12:00', 259.96, 'shipped', 'paid', 'in_transit', 'South'),
 (998, 634, '2026-03-12 02:28:00', 221.5, 'delivered', 'paid', 'delivered', 'Central'),
 (999, 121, '2026-04-29 01:38:00', 1319.97, 'delivered', 'paid', 'delivered', 'West'),
-(1000, 77, '2026-10-22 07:54:00', 444.86, 'delivered', 'paid', 'delivered', 'Central');
+(1000, 77, '2026-10-22 07:54:00', 444.86, 'delivered', 'paid', 'delivered', 'Central') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (1001, 34, '2026-08-04 08:12:00', 421.98, 'returned', 'paid', 'returned', 'East'),
 (1002, 242, '2026-02-07 18:57:00', 1087.96, 'returned', 'paid', 'returned', 'West'),
@@ -2228,7 +2228,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (1197, 144, '2026-03-05 23:47:00', 632.97, 'processing', 'paid', 'pending', 'West'),
 (1198, 537, '2026-08-30 07:42:00', 778.8, 'processing', 'paid', 'pending', 'North'),
 (1199, 897, '2026-01-21 12:53:00', 557.98, 'returned', 'paid', 'returned', 'East'),
-(1200, 777, '2026-04-26 16:06:00', 194.97, 'shipped', 'paid', 'in_transit', 'East');
+(1200, 777, '2026-04-26 16:06:00', 194.97, 'shipped', 'paid', 'in_transit', 'East') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (1201, 507, '2026-08-04 01:40:00', 449.85, 'returned', 'paid', 'returned', 'West'),
 (1202, 521, '2026-08-03 21:53:00', 299.5, 'delivered', 'paid', 'delivered', 'East'),
@@ -2429,7 +2429,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (1397, 34, '2026-05-30 11:43:00', 1078.47, 'processing', 'paid', 'pending', 'South'),
 (1398, 630, '2026-04-09 05:57:00', 568.47, 'delivered', 'paid', 'delivered', 'North'),
 (1399, 852, '2026-05-26 04:04:00', 279.93, 'shipped', 'paid', 'in_transit', 'Central'),
-(1400, 291, '2026-07-21 10:42:00', 399.96, 'shipped', 'paid', 'in_transit', 'North');
+(1400, 291, '2026-07-21 10:42:00', 399.96, 'shipped', 'paid', 'in_transit', 'North') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (1401, 314, '2026-07-25 13:51:00', 449.85, 'shipped', 'paid', 'in_transit', 'East'),
 (1402, 153, '2026-01-19 02:03:00', 595.98, 'delivered', 'paid', 'delivered', 'South'),
@@ -2630,7 +2630,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (1597, 993, '2026-05-28 11:33:00', 799.78, 'processing', 'paid', 'pending', 'North'),
 (1598, 26, '2026-10-17 13:11:00', 364.81, 'shipped', 'paid', 'in_transit', 'North'),
 (1599, 260, '2026-01-16 06:07:00', 1249.98, 'delivered', 'paid', 'delivered', 'West'),
-(1600, 911, '2026-08-12 04:05:00', 308.98, 'delivered', 'paid', 'delivered', 'West');
+(1600, 911, '2026-08-12 04:05:00', 308.98, 'delivered', 'paid', 'delivered', 'West') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (1601, 33, '2026-05-17 12:26:00', 418.45, 'delivered', 'paid', 'delivered', 'North'),
 (1602, 458, '2026-09-06 21:29:00', 149.95, 'processing', 'paid', 'pending', 'Central'),
@@ -2831,7 +2831,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (1797, 564, '2026-01-25 06:18:00', 300.0, 'processing', 'paid', 'pending', 'East'),
 (1798, 759, '2026-01-18 07:12:00', 649.83, 'shipped', 'paid', 'in_transit', 'South'),
 (1799, 20, '2026-04-29 21:28:00', 212.34, 'delivered', 'paid', 'delivered', 'East'),
-(1800, 391, '2026-01-26 04:56:00', 508.29, 'shipped', 'paid', 'in_transit', 'Central');
+(1800, 391, '2026-01-26 04:56:00', 508.29, 'shipped', 'paid', 'in_transit', 'Central') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (1801, 862, '2026-01-30 04:14:00', 1025.97, 'shipped', 'paid', 'in_transit', 'East'),
 (1802, 748, '2026-04-12 06:08:00', 442.98, 'shipped', 'paid', 'in_transit', 'South'),
@@ -3032,7 +3032,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (1997, 854, '2026-01-24 14:26:00', 365.95, 'delivered', 'paid', 'delivered', 'East'),
 (1998, 212, '2026-09-02 02:55:00', 1399.96, 'delivered', 'paid', 'delivered', 'South'),
 (1999, 224, '2026-08-09 23:32:00', 389.95, 'delivered', 'paid', 'delivered', 'Central'),
-(2000, 403, '2026-04-30 05:03:00', 919.99, 'delivered', 'paid', 'delivered', 'Central');
+(2000, 403, '2026-04-30 05:03:00', 919.99, 'delivered', 'paid', 'delivered', 'Central') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (2001, 791, '2026-08-31 06:36:00', 1198.0, 'cancelled', 'pending', 'cancelled', 'South'),
 (2002, 197, '2026-07-30 14:03:00', 699.78, 'shipped', 'paid', 'in_transit', 'East'),
@@ -3233,7 +3233,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (2197, 536, '2026-02-20 16:49:00', 519.96, 'processing', 'paid', 'pending', 'West'),
 (2198, 398, '2026-01-19 03:03:00', 345.98, 'delivered', 'paid', 'delivered', 'Central'),
 (2199, 148, '2026-10-11 19:57:00', 225.0, 'returned', 'paid', 'returned', 'West'),
-(2200, 679, '2026-06-05 19:57:00', 464.97, 'shipped', 'paid', 'in_transit', 'West');
+(2200, 679, '2026-06-05 19:57:00', 464.97, 'shipped', 'paid', 'in_transit', 'West') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (2201, 524, '2026-07-31 16:50:00', 694.96, 'delivered', 'paid', 'delivered', 'Central'),
 (2202, 104, '2026-04-22 03:20:00', 1149.96, 'delivered', 'paid', 'delivered', 'South'),
@@ -3434,7 +3434,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (2397, 963, '2026-05-14 05:57:00', 343.5, 'shipped', 'paid', 'in_transit', 'South'),
 (2398, 651, '2026-01-13 22:51:00', 568.47, 'shipped', 'paid', 'in_transit', 'East'),
 (2399, 377, '2026-09-11 08:03:00', 489.82, 'shipped', 'paid', 'in_transit', 'West'),
-(2400, 339, '2026-05-24 12:41:00', 334.77, 'returned', 'paid', 'returned', 'North');
+(2400, 339, '2026-05-24 12:41:00', 334.77, 'returned', 'paid', 'returned', 'North') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (2401, 683, '2026-09-17 06:50:00', 404.85, 'delivered', 'paid', 'delivered', 'East'),
 (2402, 222, '2026-07-20 09:33:00', 291.0, 'shipped', 'paid', 'in_transit', 'West'),
@@ -3635,7 +3635,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (2597, 426, '2026-08-30 18:16:00', 454.5, 'delivered', 'paid', 'delivered', 'South'),
 (2598, 816, '2026-02-08 08:40:00', 490.99, 'delivered', 'paid', 'delivered', 'South'),
 (2599, 826, '2026-06-20 19:55:00', 800.0, 'delivered', 'paid', 'delivered', 'South'),
-(2600, 937, '2026-04-20 05:23:00', 394.9, 'delivered', 'paid', 'delivered', 'East');
+(2600, 937, '2026-04-20 05:23:00', 394.9, 'delivered', 'paid', 'delivered', 'East') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (2601, 871, '2026-02-13 06:24:00', 179.85, 'processing', 'paid', 'pending', 'East'),
 (2602, 846, '2026-02-21 22:37:00', 399.96, 'shipped', 'paid', 'in_transit', 'Central'),
@@ -3836,7 +3836,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (2797, 330, '2026-01-07 07:57:00', 127.5, 'processing', 'paid', 'pending', 'East'),
 (2798, 342, '2026-04-06 07:05:00', 127.5, 'processing', 'paid', 'pending', 'North'),
 (2799, 244, '2026-06-19 03:18:00', 507.89, 'cancelled', 'pending', 'cancelled', 'East'),
-(2800, 499, '2026-05-30 13:50:00', 1244.97, 'shipped', 'paid', 'in_transit', 'North');
+(2800, 499, '2026-05-30 13:50:00', 1244.97, 'shipped', 'paid', 'in_transit', 'North') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (2801, 38, '2026-07-30 03:30:00', 583.0, 'shipped', 'paid', 'in_transit', 'North'),
 (2802, 281, '2026-07-20 03:49:00', 179.0, 'returned', 'paid', 'returned', 'West'),
@@ -4037,7 +4037,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (2997, 816, '2026-01-22 17:44:00', 259.96, 'returned', 'paid', 'returned', 'West'),
 (2998, 40, '2026-05-01 08:27:00', 919.75, 'processing', 'paid', 'pending', 'Central'),
 (2999, 849, '2026-01-18 13:52:00', 299.97, 'shipped', 'paid', 'in_transit', 'Central'),
-(3000, 609, '2026-04-23 21:39:00', 1029.78, 'delivered', 'paid', 'delivered', 'Central');
+(3000, 609, '2026-04-23 21:39:00', 1029.78, 'delivered', 'paid', 'delivered', 'Central') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (3001, 147, '2026-01-09 09:39:00', 529.94, 'shipped', 'paid', 'in_transit', 'Central'),
 (3002, 780, '2026-05-28 14:25:00', 373.97, 'processing', 'paid', 'pending', 'Central'),
@@ -4238,7 +4238,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (3197, 645, '2026-03-22 00:08:00', 449.9, 'shipped', 'paid', 'in_transit', 'South'),
 (3198, 834, '2026-08-31 12:01:00', 516.0, 'delivered', 'paid', 'delivered', 'West'),
 (3199, 54, '2026-09-13 15:55:00', 89.5, 'shipped', 'paid', 'in_transit', 'Central'),
-(3200, 183, '2026-01-27 00:15:00', 389.97, 'returned', 'paid', 'returned', 'East');
+(3200, 183, '2026-01-27 00:15:00', 389.97, 'returned', 'paid', 'returned', 'East') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (3201, 705, '2026-09-10 04:18:00', 582.0, 'shipped', 'paid', 'in_transit', 'Central'),
 (3202, 448, '2026-04-17 18:11:00', 277.5, 'shipped', 'paid', 'in_transit', 'Central'),
@@ -4439,7 +4439,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (3397, 249, '2026-09-15 12:42:00', 364.8, 'shipped', 'paid', 'in_transit', 'Central'),
 (3398, 139, '2026-05-08 18:35:00', 840.0, 'delivered', 'paid', 'delivered', 'West'),
 (3399, 135, '2026-02-09 17:46:00', 544.94, 'shipped', 'paid', 'in_transit', 'South'),
-(3400, 917, '2026-07-19 20:10:00', 358.0, 'shipped', 'paid', 'in_transit', 'North');
+(3400, 917, '2026-07-19 20:10:00', 358.0, 'shipped', 'paid', 'in_transit', 'North') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (3401, 277, '2026-03-01 08:44:00', 268.5, 'shipped', 'paid', 'in_transit', 'North'),
 (3402, 262, '2026-04-01 13:13:00', 285.9, 'returned', 'paid', 'returned', 'East'),
@@ -4640,7 +4640,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (3597, 388, '2026-10-13 20:35:00', 1079.85, 'processing', 'paid', 'pending', 'West'),
 (3598, 123, '2026-08-14 00:47:00', 509.97, 'cancelled', 'pending', 'cancelled', 'North'),
 (3599, 969, '2026-01-19 17:25:00', 469.79, 'shipped', 'paid', 'in_transit', 'East'),
-(3600, 858, '2026-08-11 20:11:00', 239.9, 'shipped', 'paid', 'in_transit', 'Central');
+(3600, 858, '2026-08-11 20:11:00', 239.9, 'shipped', 'paid', 'in_transit', 'Central') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (3601, 36, '2026-04-06 10:42:00', 929.5, 'delivered', 'paid', 'delivered', 'West'),
 (3602, 712, '2026-02-08 18:12:00', 404.75, 'processing', 'paid', 'pending', 'East'),
@@ -4841,7 +4841,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (3797, 498, '2026-03-12 11:00:00', 1174.95, 'processing', 'paid', 'pending', 'West'),
 (3798, 981, '2026-02-17 06:17:00', 399.96, 'processing', 'paid', 'pending', 'East'),
 (3799, 324, '2026-04-30 22:31:00', 341.0, 'processing', 'paid', 'pending', 'West'),
-(3800, 36, '2026-05-03 15:16:00', 840.0, 'processing', 'paid', 'pending', 'West');
+(3800, 36, '2026-05-03 15:16:00', 840.0, 'processing', 'paid', 'pending', 'West') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (3801, 632, '2026-03-15 10:03:00', 668.97, 'shipped', 'paid', 'in_transit', 'East'),
 (3802, 504, '2026-04-25 12:18:00', 815.97, 'processing', 'paid', 'pending', 'West'),
@@ -5042,7 +5042,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (3997, 764, '2026-04-09 23:08:00', 614.83, 'processing', 'paid', 'pending', 'West'),
 (3998, 22, '2026-05-04 07:03:00', 493.45, 'delivered', 'paid', 'delivered', 'South'),
 (3999, 974, '2026-04-23 14:14:00', 420.0, 'delivered', 'paid', 'delivered', 'East'),
-(4000, 169, '2026-01-01 15:45:00', 437.5, 'processing', 'paid', 'pending', 'Central');
+(4000, 169, '2026-01-01 15:45:00', 437.5, 'processing', 'paid', 'pending', 'Central') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (4001, 880, '2026-08-10 12:07:00', 649.94, 'delivered', 'paid', 'delivered', 'North'),
 (4002, 340, '2026-01-31 08:07:00', 399.96, 'shipped', 'paid', 'in_transit', 'Central'),
@@ -5243,7 +5243,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (4197, 872, '2026-07-15 23:16:00', 457.99, 'processing', 'paid', 'pending', 'East'),
 (4198, 441, '2026-05-02 15:58:00', 134.89, 'shipped', 'paid', 'in_transit', 'West'),
 (4199, 41, '2026-08-24 05:51:00', 704.86, 'delivered', 'paid', 'delivered', 'North'),
-(4200, 354, '2026-05-19 14:40:00', 939.8, 'delivered', 'paid', 'delivered', 'West');
+(4200, 354, '2026-05-19 14:40:00', 939.8, 'delivered', 'paid', 'delivered', 'West') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (4201, 409, '2026-06-13 20:37:00', 707.93, 'shipped', 'paid', 'in_transit', 'West'),
 (4202, 323, '2026-04-22 01:34:00', 449.85, 'delivered', 'paid', 'delivered', 'South'),
@@ -5444,7 +5444,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (4397, 367, '2026-05-02 12:42:00', 248.97, 'shipped', 'paid', 'in_transit', 'East'),
 (4398, 907, '2026-09-11 12:22:00', 998.96, 'delivered', 'paid', 'delivered', 'East'),
 (4399, 524, '2026-06-19 23:09:00', 1098.48, 'shipped', 'paid', 'in_transit', 'Central'),
-(4400, 706, '2026-05-03 17:20:00', 503.85, 'processing', 'paid', 'pending', 'West');
+(4400, 706, '2026-05-03 17:20:00', 503.85, 'processing', 'paid', 'pending', 'West') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (4401, 784, '2026-06-04 22:27:00', 569.78, 'returned', 'paid', 'returned', 'North'),
 (4402, 500, '2026-06-07 14:51:00', 528.46, 'shipped', 'paid', 'in_transit', 'South'),
@@ -5645,7 +5645,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (4597, 748, '2026-06-10 07:57:00', 1364.85, 'shipped', 'paid', 'in_transit', 'Central'),
 (4598, 615, '2026-03-15 04:35:00', 499.48, 'processing', 'paid', 'pending', 'East'),
 (4599, 310, '2026-08-23 07:49:00', 89.5, 'shipped', 'paid', 'in_transit', 'Central'),
-(4600, 434, '2026-04-18 13:54:00', 64.99, 'returned', 'paid', 'returned', 'South');
+(4600, 434, '2026-04-18 13:54:00', 64.99, 'returned', 'paid', 'returned', 'South') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (4601, 323, '2026-05-25 21:48:00', 234.99, 'returned', 'paid', 'returned', 'North'),
 (4602, 29, '2026-09-09 11:49:00', 744.75, 'processing', 'paid', 'pending', 'East'),
@@ -5846,7 +5846,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (4797, 548, '2026-01-29 14:25:00', 659.92, 'delivered', 'paid', 'delivered', 'North'),
 (4798, 617, '2026-02-08 17:04:00', 1429.95, 'shipped', 'paid', 'in_transit', 'West'),
 (4799, 498, '2026-01-22 21:27:00', 299.9, 'shipped', 'paid', 'in_transit', 'East'),
-(4800, 727, '2026-05-04 04:17:00', 669.93, 'shipped', 'paid', 'in_transit', 'South');
+(4800, 727, '2026-05-04 04:17:00', 669.93, 'shipped', 'paid', 'in_transit', 'South') ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, status, payment_status, shipping_status, region) VALUES
 (4801, 629, '2026-07-29 12:05:00', 162.0, 'processing', 'paid', 'pending', 'Central'),
 (4802, 968, '2026-08-30 05:16:00', 427.5, 'delivered', 'paid', 'delivered', 'East'),
@@ -6047,7 +6047,7 @@ INSERT INTO ecommerce.orders (order_id, customer_id, order_date, total_amount, s
 (4997, 160, '2026-10-15 19:32:00', 894.78, 'shipped', 'paid', 'in_transit', 'West'),
 (4998, 693, '2026-10-09 11:25:00', 688.5, 'processing', 'paid', 'pending', 'West'),
 (4999, 272, '2026-10-03 21:08:00', 834.79, 'processing', 'paid', 'pending', 'West'),
-(5000, 999, '2026-06-17 03:05:00', 437.45, 'shipped', 'paid', 'in_transit', 'South');
+(5000, 999, '2026-06-17 03:05:00', 437.45, 'shipped', 'paid', 'in_transit', 'South') ON CONFLICT DO NOTHING;
 
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (1, 1, 104, 'SKU-246', 3, 75.0),
@@ -6456,7 +6456,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (404, 199, 107, 'SKU-579', 3, 42.5),
 (405, 199, 103, 'SKU-789', 2, 54.0),
 (406, 200, 101, 'SKU-123', 1, 129.99),
-(407, 200, 109, 'SKU-791', 2, 34.95);
+(407, 200, 109, 'SKU-791', 2, 34.95) ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (408, 201, 108, 'SKU-680', 3, 99.99),
 (409, 202, 110, 'SKU-802', 2, 64.99),
@@ -6861,7 +6861,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (808, 399, 110, 'SKU-802', 2, 64.99),
 (809, 400, 102, 'SKU-456', 2, 89.5),
 (810, 400, 104, 'SKU-246', 3, 75.0),
-(811, 400, 108, 'SKU-680', 3, 99.99);
+(811, 400, 108, 'SKU-680', 3, 99.99) ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (812, 401, 102, 'SKU-456', 3, 89.5),
 (813, 402, 102, 'SKU-456', 3, 89.5),
@@ -7250,7 +7250,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (1196, 599, 101, 'SKU-123', 1, 129.99),
 (1197, 599, 105, 'SKU-357', 3, 149.95),
 (1198, 600, 105, 'SKU-357', 2, 149.95),
-(1199, 600, 110, 'SKU-802', 1, 64.99);
+(1199, 600, 110, 'SKU-802', 1, 64.99) ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (1200, 601, 107, 'SKU-579', 3, 42.5),
 (1201, 601, 106, 'SKU-468', 1, 210.0),
@@ -7644,7 +7644,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (1589, 799, 109, 'SKU-791', 2, 34.95),
 (1590, 799, 107, 'SKU-579', 1, 42.5),
 (1591, 799, 105, 'SKU-357', 2, 149.95),
-(1592, 800, 103, 'SKU-789', 1, 54.0);
+(1592, 800, 103, 'SKU-789', 1, 54.0) ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (1593, 801, 107, 'SKU-579', 1, 42.5),
 (1594, 801, 103, 'SKU-789', 1, 54.0),
@@ -8030,7 +8030,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (1974, 999, 104, 'SKU-246', 2, 75.0),
 (1975, 1000, 110, 'SKU-802', 2, 64.99),
 (1976, 1000, 109, 'SKU-791', 3, 34.95),
-(1977, 1000, 105, 'SKU-357', 1, 149.95);
+(1977, 1000, 105, 'SKU-357', 1, 149.95) ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (1978, 1001, 101, 'SKU-123', 3, 129.99),
 (1979, 1001, 103, 'SKU-789', 1, 54.0),
@@ -8418,7 +8418,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (2361, 1198, 102, 'SKU-456', 2, 89.5),
 (2362, 1199, 102, 'SKU-456', 3, 89.5),
 (2363, 1199, 108, 'SKU-680', 2, 99.99),
-(2364, 1200, 110, 'SKU-802', 3, 64.99);
+(2364, 1200, 110, 'SKU-802', 3, 64.99) ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (2365, 1201, 105, 'SKU-357', 3, 149.95),
 (2366, 1202, 106, 'SKU-468', 2, 210.0),
@@ -8802,7 +8802,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (2744, 1398, 102, 'SKU-456', 1, 89.5),
 (2745, 1399, 110, 'SKU-802', 1, 64.99),
 (2746, 1399, 105, 'SKU-357', 3, 149.95),
-(2747, 1400, 108, 'SKU-680', 3, 99.99);
+(2747, 1400, 108, 'SKU-680', 3, 99.99) ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (2748, 1401, 105, 'SKU-357', 2, 149.95),
 (2749, 1402, 102, 'SKU-456', 2, 89.5),
@@ -9199,7 +9199,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (3140, 1599, 106, 'SKU-468', 2, 210.0),
 (3141, 1599, 104, 'SKU-246', 2, 75.0),
 (3142, 1600, 110, 'SKU-802', 2, 64.99),
-(3143, 1600, 102, 'SKU-456', 1, 89.5);
+(3143, 1600, 102, 'SKU-456', 1, 89.5) ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (3144, 1601, 102, 'SKU-456', 1, 89.5),
 (3145, 1601, 105, 'SKU-357', 1, 149.95),
@@ -9589,7 +9589,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (3529, 1799, 109, 'SKU-791', 2, 34.95),
 (3530, 1800, 102, 'SKU-456', 1, 89.5),
 (3531, 1800, 108, 'SKU-680', 2, 99.99),
-(3532, 1800, 109, 'SKU-791', 1, 34.95);
+(3532, 1800, 109, 'SKU-791', 1, 34.95) ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (3533, 1801, 106, 'SKU-468', 1, 210.0),
 (3534, 1801, 101, 'SKU-123', 2, 129.99),
@@ -9974,7 +9974,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (3913, 1999, 101, 'SKU-123', 3, 129.99),
 (3914, 2000, 106, 'SKU-468', 3, 210.0),
 (3915, 2000, 110, 'SKU-802', 3, 64.99),
-(3916, 2000, 104, 'SKU-246', 3, 75.0);
+(3916, 2000, 104, 'SKU-246', 3, 75.0) ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (3917, 2001, 102, 'SKU-456', 1, 89.5),
 (3918, 2001, 106, 'SKU-468', 2, 210.0),
@@ -10376,7 +10376,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (4314, 2198, 103, 'SKU-789', 3, 54.0),
 (4315, 2199, 104, 'SKU-246', 3, 75.0),
 (4316, 2200, 101, 'SKU-123', 2, 129.99),
-(4317, 2200, 104, 'SKU-246', 2, 75.0);
+(4317, 2200, 104, 'SKU-246', 2, 75.0) ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (4318, 2201, 104, 'SKU-246', 2, 75.0),
 (4319, 2201, 110, 'SKU-802', 1, 64.99),
@@ -10755,7 +10755,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (4692, 2399, 109, 'SKU-791', 1, 34.95),
 (4693, 2399, 108, 'SKU-680', 2, 99.99),
 (4694, 2400, 109, 'SKU-791', 3, 34.95),
-(4695, 2400, 110, 'SKU-802', 1, 64.99);
+(4695, 2400, 110, 'SKU-802', 1, 64.99) ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (4696, 2401, 109, 'SKU-791', 2, 34.95),
 (4697, 2401, 104, 'SKU-246', 2, 75.0),
@@ -11146,7 +11146,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (5082, 2599, 106, 'SKU-468', 2, 210.0),
 (5083, 2600, 106, 'SKU-468', 3, 210.0),
 (5084, 2600, 105, 'SKU-357', 3, 149.95),
-(5085, 2600, 109, 'SKU-791', 3, 34.95);
+(5085, 2600, 109, 'SKU-791', 3, 34.95) ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (5086, 2601, 104, 'SKU-246', 1, 75.0),
 (5087, 2601, 109, 'SKU-791', 3, 34.95),
@@ -11548,7 +11548,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (5483, 2799, 105, 'SKU-357', 2, 149.95),
 (5484, 2800, 106, 'SKU-468', 2, 210.0),
 (5485, 2800, 101, 'SKU-123', 1, 129.99),
-(5486, 2800, 104, 'SKU-246', 1, 75.0);
+(5486, 2800, 104, 'SKU-246', 1, 75.0) ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (5487, 2801, 102, 'SKU-456', 2, 89.5),
 (5488, 2801, 104, 'SKU-246', 3, 75.0),
@@ -11957,7 +11957,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (5891, 2999, 108, 'SKU-680', 2, 99.99),
 (5892, 3000, 109, 'SKU-791', 2, 34.95),
 (5893, 3000, 106, 'SKU-468', 1, 210.0),
-(5894, 3000, 101, 'SKU-123', 2, 129.99);
+(5894, 3000, 101, 'SKU-123', 2, 129.99) ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (5895, 3001, 108, 'SKU-680', 1, 99.99),
 (5896, 3001, 110, 'SKU-802', 3, 64.99),
@@ -12352,7 +12352,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (6285, 3198, 103, 'SKU-789', 2, 54.0),
 (6286, 3198, 104, 'SKU-246', 2, 75.0),
 (6287, 3199, 102, 'SKU-456', 2, 89.5),
-(6288, 3200, 101, 'SKU-123', 1, 129.99);
+(6288, 3200, 101, 'SKU-123', 1, 129.99) ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (6289, 3201, 103, 'SKU-789', 2, 54.0),
 (6290, 3201, 106, 'SKU-468', 1, 210.0),
@@ -12766,7 +12766,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (6698, 3399, 107, 'SKU-579', 1, 42.5),
 (6699, 3399, 108, 'SKU-680', 1, 99.99),
 (6700, 3399, 110, 'SKU-802', 2, 64.99),
-(6701, 3400, 102, 'SKU-456', 1, 89.5);
+(6701, 3400, 102, 'SKU-456', 1, 89.5) ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (6702, 3401, 102, 'SKU-456', 1, 89.5),
 (6703, 3402, 103, 'SKU-789', 1, 54.0),
@@ -13161,7 +13161,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (7092, 3599, 105, 'SKU-357', 3, 149.95),
 (7093, 3599, 109, 'SKU-791', 3, 34.95),
 (7094, 3600, 109, 'SKU-791', 2, 34.95),
-(7095, 3600, 107, 'SKU-579', 1, 42.5);
+(7095, 3600, 107, 'SKU-579', 1, 42.5) ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (7096, 3601, 102, 'SKU-456', 3, 89.5),
 (7097, 3601, 106, 'SKU-468', 2, 210.0),
@@ -13560,7 +13560,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (7490, 3798, 108, 'SKU-680', 1, 99.99),
 (7491, 3799, 103, 'SKU-789', 2, 54.0),
 (7492, 3799, 102, 'SKU-456', 1, 89.5),
-(7493, 3800, 106, 'SKU-468', 3, 210.0);
+(7493, 3800, 106, 'SKU-468', 3, 210.0) ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (7494, 3801, 106, 'SKU-468', 3, 210.0),
 (7495, 3801, 103, 'SKU-789', 3, 54.0),
@@ -13970,7 +13970,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (7899, 3999, 106, 'SKU-468', 2, 210.0),
 (7900, 4000, 102, 'SKU-456', 1, 89.5),
 (7901, 4000, 107, 'SKU-579', 2, 42.5),
-(7902, 4000, 103, 'SKU-789', 1, 54.0);
+(7902, 4000, 103, 'SKU-789', 1, 54.0) ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (7903, 4001, 110, 'SKU-802', 2, 64.99),
 (7904, 4001, 101, 'SKU-123', 1, 129.99),
@@ -14370,7 +14370,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (8298, 4199, 105, 'SKU-357', 3, 149.95),
 (8299, 4200, 107, 'SKU-579', 1, 42.5),
 (8300, 4200, 106, 'SKU-468', 3, 210.0),
-(8301, 4200, 109, 'SKU-791', 1, 34.95);
+(8301, 4200, 109, 'SKU-791', 1, 34.95) ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (8302, 4201, 105, 'SKU-357', 3, 149.95),
 (8303, 4201, 108, 'SKU-680', 3, 99.99),
@@ -14759,7 +14759,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (8686, 4399, 102, 'SKU-456', 3, 89.5),
 (8687, 4399, 106, 'SKU-468', 3, 210.0),
 (8688, 4400, 105, 'SKU-357', 2, 149.95),
-(8689, 4400, 103, 'SKU-789', 3, 54.0);
+(8689, 4400, 103, 'SKU-789', 3, 54.0) ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (8690, 4401, 109, 'SKU-791', 2, 34.95),
 (8691, 4401, 107, 'SKU-579', 3, 42.5),
@@ -15152,7 +15152,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (9078, 4598, 106, 'SKU-468', 2, 210.0),
 (9079, 4598, 102, 'SKU-456', 3, 89.5),
 (9080, 4599, 102, 'SKU-456', 3, 89.5),
-(9081, 4600, 110, 'SKU-802', 1, 64.99);
+(9081, 4600, 110, 'SKU-802', 1, 64.99) ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (9082, 4601, 110, 'SKU-802', 2, 64.99),
 (9083, 4601, 107, 'SKU-579', 1, 42.5),
@@ -15551,7 +15551,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (9476, 4799, 105, 'SKU-357', 1, 149.95),
 (9477, 4800, 108, 'SKU-680', 2, 99.99),
 (9478, 4800, 110, 'SKU-802', 3, 64.99),
-(9479, 4800, 104, 'SKU-246', 1, 75.0);
+(9479, 4800, 104, 'SKU-246', 1, 75.0) ON CONFLICT DO NOTHING;
 INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, quantity, unit_price) VALUES
 (9480, 4801, 103, 'SKU-789', 1, 54.0),
 (9481, 4802, 107, 'SKU-579', 2, 42.5),
@@ -15941,7 +15941,7 @@ INSERT INTO ecommerce.order_items (order_item_id, order_id, product_id, sku, qua
 (9865, 4999, 106, 'SKU-468', 2, 210.0),
 (9866, 5000, 108, 'SKU-680', 3, 99.99),
 (9867, 5000, 110, 'SKU-802', 2, 64.99),
-(9868, 5000, 107, 'SKU-579', 3, 42.5);
+(9868, 5000, 107, 'SKU-579', 3, 42.5) ON CONFLICT DO NOTHING;
 
 INSERT INTO ecommerce.inventory (inventory_id, product_id, sku, stock_qty, reorder_level, warehouse, updated_at) VALUES
 (1, 101, 'SKU-123', 67, 19, 'WH-2', '2026-01-02 00:00:00'),
@@ -15953,7 +15953,7 @@ INSERT INTO ecommerce.inventory (inventory_id, product_id, sku, stock_qty, reord
 (7, 107, 'SKU-579', 13, 19, 'WH-3', '2026-01-08 00:00:00'),
 (8, 108, 'SKU-680', 114, 10, 'WH-4', '2026-01-09 00:00:00'),
 (9, 109, 'SKU-791', 68, 20, 'WH-5', '2026-01-10 00:00:00'),
-(10, 110, 'SKU-802', 116, 18, 'WH-1', '2026-01-11 00:00:00');
+(10, 110, 'SKU-802', 116, 18, 'WH-1', '2026-01-11 00:00:00') ON CONFLICT DO NOTHING;
 
 INSERT INTO ecommerce.returns (return_id, order_id, customer_id, return_reason, status, created_at, approved_at, resolved_at) VALUES
 (1, 10, 482, 'Damaged item', 'rejected', '2026-06-19 21:00:00', '2026-06-20 21:00:00', '2026-06-21 21:00:00'),
@@ -16321,7 +16321,8 @@ INSERT INTO ecommerce.returns (return_id, order_id, customer_id, return_reason, 
 (363, 1983, 954, 'Changed mind', 'approved', '2026-03-19 18:00:00', '2026-03-20 18:00:00', '2026-03-22 18:00:00'),
 (364, 1993, 941, 'Damaged item', 'pending', '2026-10-14 19:00:00', '2026-10-15 19:00:00', '2026-10-20 19:00:00'),
 (365, 1996, 821, 'Late delivery', 'approved', '2026-06-03 23:00:00', '2026-06-04 23:00:00', '2026-06-08 23:00:00'),
-(366, 1999, 348, 'Wrong item', 'approved', '2026-06-07 08:00:00', '2026-06-08 08:00:00', '2026-06-11 08:00:00');
+(366, 1999, 348, 'Wrong item', 'approved', '2026-06-07 08:00:00', '2026-06-08 08:00:00', '2026-06-11 08:00:00')
+ON CONFLICT DO NOTHING;
 
 INSERT INTO ecommerce.refunds (refund_id, order_id, customer_id, refund_amount, status, reason, created_at, resolved_at) VALUES
 (1, 10, 304, 145.37, 'completed', 'Damaged item', '2026-06-19 21:00:00', '2026-06-21 21:00:00'),
@@ -16689,7 +16690,8 @@ INSERT INTO ecommerce.refunds (refund_id, order_id, customer_id, refund_amount, 
 (363, 1983, 761, 78.09, 'completed', 'Changed mind', '2026-03-19 18:00:00', '2026-03-22 18:00:00'),
 (364, 1993, 163, 26.62, 'completed', 'Damaged item', '2026-10-14 19:00:00', '2026-10-20 19:00:00'),
 (365, 1996, 640, 32.79, 'completed', 'Late delivery', '2026-06-03 23:00:00', '2026-06-08 23:00:00'),
-(366, 1999, 299, 80.83, 'completed', 'Wrong item', '2026-06-07 08:00:00', '2026-06-11 08:00:00');
+(366, 1999, 299, 80.83, 'completed', 'Wrong item', '2026-06-07 08:00:00', '2026-06-11 08:00:00')
+ON CONFLICT DO NOTHING;
 
 INSERT INTO ecommerce.shipments (shipment_id, order_id, carrier, tracking_number, shipped_at, delivered_at, status) VALUES
 (1, 1, 'UPS', 'UP379672', '2026-06-03 02:00:00', NULL, 'in_transit'),
@@ -19691,4 +19693,4 @@ INSERT INTO ecommerce.shipments (shipment_id, order_id, carrier, tracking_number
 (2997, 2997, 'USPS', 'US744385', '2026-08-20 04:00:00', '2026-08-23 04:00:00', 'delivered'),
 (2998, 2998, 'USPS', 'US579236', '2026-02-07 09:00:00', '2026-02-08 09:00:00', 'delivered'),
 (2999, 2999, 'DHL', 'DH932543', '2026-07-12 08:00:00', '2026-07-20 08:00:00', 'delivered'),
-(3000, 3000, 'FedEx', 'FE597442', '2026-05-01 13:00:00', '2026-05-07 13:00:00', 'delivered');
+(3000, 3000, 'FedEx', 'FE597442', '2026-05-01 13:00:00', '2026-05-07 13:00:00', 'delivered') ON CONFLICT DO NOTHING;

@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import re
+from contextvars import ContextVar
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterator
@@ -15,6 +16,10 @@ LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
 
 _langfuse_client = None
 _langfuse_init_attempted = False
+_request_trace: ContextVar[tuple[str, list[dict[str, Any]]] | None] = ContextVar(
+    "support_request_trace",
+    default=None,
+)
 
 _PII_PATTERNS = (
     re.compile(r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b"),
@@ -167,7 +172,37 @@ def write_audit_event(event_type: str, payload: dict[str, Any], request_id: str 
 
 
 def trace_request_step(step_name: str, request_id: str, details: dict[str, Any]) -> dict[str, Any]:
-    return write_audit_event(step_name, details, request_id=request_id)
+    event = write_audit_event(step_name, details, request_id=request_id)
+    active_trace = _request_trace.get()
+    if active_trace and active_trace[0] == request_id:
+        active_trace[1].append(event)
+    return event
+
+
+@contextmanager
+def collect_request_trace(request_id: str) -> Iterator[list[dict[str, Any]]]:
+    events: list[dict[str, Any]] = []
+    token = _request_trace.set((request_id, events))
+    try:
+        yield events
+    finally:
+        _request_trace.reset(token)
+
+
+_SENSITIVE_RESULT_COLUMNS = re.compile(
+    r"(?i)(email|phone|mobile|address|first_name|last_name|full_name|password|token|secret|card)"
+)
+
+
+def safe_result_preview(rows: list[dict[str, Any]], limit: int = 5) -> list[dict[str, Any]]:
+    preview = []
+    for row in rows[: max(0, limit)]:
+        preview.append({
+            str(key): mask_sensitive_text(value)
+            for key, value in row.items()
+            if not _SENSITIVE_RESULT_COLUMNS.search(str(key))
+        })
+    return preview
 
 
 def record_langfuse_score(
@@ -175,16 +210,25 @@ def record_langfuse_score(
     score_name: str,
     value: float,
     comment: str | None = None,
+    trace_id: str | None = None,
 ) -> None:
     client = _get_langfuse_client()
     if client is None:
         return
     try:
-        with client.start_as_current_observation(
-            as_type="span",
-            name=trace_name,
-        ) as span:
-            span.score_trace(name=score_name, value=value, comment=comment)
+        if trace_id:
+            create_score = getattr(client, "create_score", None)
+            if callable(create_score):
+                create_score(
+                    trace_id=trace_id,
+                    name=score_name,
+                    value=value,
+                    comment=comment,
+                )
+                return
+        with client.start_as_current_observation(as_type="span", name=trace_name) as span:
+            if hasattr(span, "score_trace"):
+                span.score_trace(name=score_name, value=value, comment=comment)
     except Exception:
         pass
 

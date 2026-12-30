@@ -1,5 +1,5 @@
 from fastapi import Depends, FastAPI, Header, HTTPException
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from typing import Any, Literal
 
 from services.approval_service import (
@@ -70,6 +70,69 @@ class MemoryCreateRequest(BaseModel):
     scope: str = "user"
     confidence: float | None = None
     ttl_hours: int | None = None
+
+
+class FeedbackRequest(BaseModel):
+    request_id: str
+    trace_id: str | None = None
+    conversation_id: str | None = None
+    rating: Literal[-1, 0, 1]
+    category: Literal[
+        "correct",
+        "wrong_answer",
+        "wrong_intent",
+        "wrong_sql",
+        "wrong_format",
+        "technical_error",
+        "other",
+    ] | None = None
+    comment: str | None = None
+    failed_stage: str | None = None
+    failed_stages: list[
+        Literal["intent_detection", "sql_generation", "sql_execution", "presentation_selection"]
+    ] = Field(default_factory=list)
+    technical_error: dict[str, Any] | None = None
+    idempotency_key: str | None = None
+
+
+class FeedbackCorrection(BaseModel):
+    correct_intent: Literal[
+        "general_query",
+        "lookup_order",
+        "lookup_customer_orders",
+        "inventory_check",
+        "metric_query",
+        "initiate_refund",
+        "refund_status",
+        "initiate_return",
+        "cancel_item",
+        "cancel_order",
+        "unknown",
+    ] | None = None
+    correct_sql: str | None = None
+    correct_representation_format: Literal[
+        "table",
+        "line_chart",
+        "bar_chart",
+        "stacked_bar_chart",
+        "stacked_area_chart",
+        "metric",
+        "text",
+        "summary",
+    ] | None = None
+
+
+class FeedbackReviewRequest(BaseModel):
+    reviewer_status: Literal["pending", "approved", "rejected"]
+    reviewer_decision: Literal["approve", "promote", "reject", "needs_follow_up"]
+    review_comments: str | None = None
+    correction: FeedbackCorrection = Field(default_factory=FeedbackCorrection)
+
+
+class GoldenPromotionRequest(BaseModel):
+    task_types: list[
+        Literal["intent_detection", "sql_generation", "sql_execution", "presentation_selection"]
+    ]
 
 
 def require_user(authorization: str = Header(default=None, alias="Authorization")):
@@ -260,3 +323,99 @@ def remove_memory(memory_id: str, current_user=Depends(require_role({"support_ag
     if not delete_memory(current_user.get("username"), memory_id):
         raise HTTPException(status_code=404, detail="Memory not found")
     return {"status": "deleted", "memory_id": memory_id}
+
+
+@app.post("/feedback")
+def submit_feedback(payload: FeedbackRequest, current_user=Depends(require_role({"support_agent", "operations_manager", "finance_analyst"}))):
+    from services.feedback_service import submit_feedback as submit
+
+    try:
+        return submit(
+            user_id=current_user["username"],
+            conversation_id=payload.conversation_id,
+            request_id=payload.request_id,
+            trace_id=payload.trace_id,
+            rating=payload.rating,
+            category=payload.category,
+            comment=payload.comment,
+            failed_stage=payload.failed_stage,
+            reported_stages=payload.failed_stages,
+            technical_error=payload.technical_error,
+            idempotency_key=payload.idempotency_key,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/feedback")
+def get_feedback_items(
+    reviewer_status: str | None = None,
+    evaluator_status: str | None = None,
+    limit: int = 100,
+    current_user=Depends(require_role({"operations_manager"})),
+):
+    from services.feedback_service import list_feedback
+
+    return {"feedback": list_feedback(
+        reviewer_status=reviewer_status,
+        evaluator_status=evaluator_status,
+        limit=limit,
+    )}
+
+
+@app.post("/feedback/{feedback_id}/review")
+def review_feedback_item(
+    feedback_id: str,
+    payload: FeedbackReviewRequest,
+    current_user=Depends(require_role({"operations_manager"})),
+):
+    from services.feedback_service import review_feedback
+
+    try:
+        return review_feedback(
+            feedback_id,
+            reviewer_status=payload.reviewer_status,
+            reviewer_decision=payload.reviewer_decision,
+            reviewed_by=current_user["username"],
+            review_comments=payload.review_comments,
+            correction=payload.correction.model_dump(exclude_none=True),
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.get("/feedback/{feedback_id}/evidence")
+def get_feedback_request_evidence(
+    feedback_id: str,
+    current_user=Depends(require_role({"operations_manager"})),
+):
+    from services.feedback_service import get_feedback_evidence
+
+    evidence = get_feedback_evidence(feedback_id)
+    if evidence is None:
+        raise HTTPException(status_code=404, detail="Feedback evidence not found")
+    return {"evidence": evidence}
+
+
+@app.post("/feedback/{feedback_id}/promote")
+def promote_feedback(
+    feedback_id: str,
+    payload: GoldenPromotionRequest,
+    current_user=Depends(require_role({"operations_manager"})),
+):
+    from services.feedback_service import promote_feedback_examples
+
+    try:
+        return {"examples": promote_feedback_examples(
+            feedback_id,
+            task_types=payload.task_types,
+            reviewed_by=current_user["username"],
+        )}
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
